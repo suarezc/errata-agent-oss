@@ -1,0 +1,345 @@
+{
+  "standing": [
+    {
+      "ref": "owner-person",
+      "id": "owner",
+      "kind": "person",
+      "title": "The owner",
+      "at": "2026-05-04T09:10:00Z",
+      "brief": "In Austin, Central time, and reachable at one number.",
+      "notes": "Works from home three days a week and keeps Fridays clear of calls.\n\nPays for the house out of the checking account ending 0017."
+    },
+    {
+      "ref": "d-japan",
+      "kind": "project",
+      "title": "December Japan trip",
+      "aliases": ["the Japan trip"],
+      "at": "2026-06-02T14:20:00Z",
+      "brief": "Ten days, Tokyo and Kyoto, leaving on the sixth of December.",
+      "notes": "Flights are held on United 1183 out of Austin with a Narita arrival on the seventh.\n\nThe Kyoto nights are the second half, and nothing after the fourteenth is booked yet."
+    },
+    {
+      "ref": "d-housing",
+      "kind": "project",
+      "title": "Move to the east side",
+      "at": "2026-07-14T11:00:00Z",
+      "brief": "A two-bedroom within a walk of the office, from the fifteenth of October.",
+      "notes": "The budget stops at $3,200 a month including the garage spot.\n\nThe managing agent answers by email within a business day and wants the signature before October."
+    },
+    {
+      "ref": "d-uchiko",
+      "kind": "organization",
+      "title": "Uchiko",
+      "at": "2026-05-19T20:40:00Z",
+      "brief": "Dinner on North Lamar, booked through Resy.",
+      "notes": "The counter seats walk in at five, and the chef's tasting runs about $95 a head.\n\nThe owner has eaten there four times and always books the counter rather than a table."
+    },
+    {
+      "ref": "d-flitch",
+      "kind": "organization",
+      "title": "Flitch Coffee",
+      "at": "2026-06-20T08:15:00Z",
+      "brief": "Where the owner buys beans.",
+      "notes": "The owner orders a cortado with oat milk at the counter.\n\nBeans come off the drum on a Tuesday and are gone by the weekend."
+    },
+    {
+      "ref": "d-castle",
+      "kind": "organization",
+      "title": "Castle Hill Fitness",
+      "aliases": ["the gym", "the pool"],
+      "at": "2026-05-30T07:05:00Z",
+      "brief": "Membership since March.",
+      "notes": "The membership is $89 a month and is billed on the first.\n\nThe lap swim runs from six to nine on weekday mornings."
+    },
+    {
+      "ref": "d-ferris",
+      "kind": "person",
+      "title": "Dr. Ferris",
+      "at": "2026-04-18T16:00:00Z",
+      "brief": "Optometry at Balcones Vision.",
+      "notes": "The owner's prescription was last checked in March and the new lenses came in April.\n\nBalcones Vision takes the owner's plan and bills it directly."
+    },
+    {
+      "ref": "d-comcast",
+      "kind": "organization",
+      "title": "Comcast",
+      "at": "2026-08-06T10:30:00Z",
+      "brief": "The house line and the router.",
+      "notes": "The Comcast agreement runs to April and renews at $95 a month unless it is cancelled thirty days ahead.\n\nThe phone line was dropped in May, so only the data line is billed now.\n\nThe account number is 5550 0142 0198 and the login is in the vault."
+    },
+    {
+      "ref": "d-frost",
+      "kind": "organization",
+      "title": "Frost",
+      "at": "2026-08-06T10:35:00Z",
+      "brief": "Checking and the debit card.",
+      "notes": "The checking account ending 0017 pays the rent and the utilities.\n\nA transfer out of Frost lands the same day if it is sent before two."
+    },
+    {
+      "ref": "d-prefs",
+      "kind": "preferences",
+      "title": "How the owner wants things done",
+      "at": "2026-07-25T12:00:00Z",
+      "brief": "",
+      "notes": "Answer in plain lines with no headings.\nNever spend without asking first.\nSay the dollar figure, and say what it does not cover."
+    },
+    {
+      "ref": "d-facts",
+      "kind": "structural-facts",
+      "title": "Structural Facts",
+      "at": "2026-09-08T06:00:00Z",
+      "brief": "",
+      "notes": "The owner lives in Austin and keeps everything in Central time. (msg 2026-05-04)\nThe owner stopped taking oat milk in the cortado and has drunk it black since August. (msg 2026-08-30)\nThe owner will not fly out of Dallas and asks for Austin departures only. (msg 2026-06-11)\nThe owner's mother is in Rochester and visits at Thanksgiving. (msg 2026-07-02)"
+    },
+    {
+      "ref": "d-week",
+      "kind": "week",
+      "title": "Week of 8 September",
+      "at": "2026-09-08T06:10:00Z",
+      "brief": "",
+      "notes": "The Japan legs are priced and the Kyoto nights are still open.\n\nThe Chicon lease is out for signature and the garage spot is still unconfirmed."
+    }
+  ],
+  "tasks": [
+    {
+      "ref": "t-japan",
+      "goal": "plan the December Japan trip",
+      "at": "2026-06-02T14:05:00Z",
+      "steps": [
+        {
+          "ref": "s-rail",
+          "title": "Price the rail legs",
+          "brief": "the cheapest reserved seat from Tokyo to Kyoto",
+          "summary": "Priced the reserved legs and wrote up the cheapest fare and the departures.",
+          "at": "2026-06-03T10:40:00Z"
+        },
+        {
+          "ref": "s-hotel",
+          "title": "Hold the Kyoto nights",
+          "brief": "two rooms, free cancellation",
+          "summary": "Held two rooms in Kyoto on a free cancellation until the twentieth.",
+          "at": "2026-06-04T09:20:00Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "ref": "a-rail",
+          "kind": "draft",
+          "step": "s-rail",
+          "title": "Tokyo to Kyoto by rail",
+          "at": "2026-06-03T10:30:00Z",
+          "body": "The EX Hayatoku 21 fare books twenty-one days ahead and is the cheapest reserved seat on the line, at 11,100 yen one way.\n\nAt that price the two legs come to 22,200 yen for the pair, which is the whole of the rail spend.\n\nThe JR pass costs 50,000 yen for seven days and only pays for itself on four long legs or more, which this itinerary does not have."
+        },
+        {
+          "ref": "a-jr-source",
+          "kind": "source",
+          "step": "s-rail",
+          "title": "JR Central — reserved seating",
+          "at": "2026-06-03T10:20:00Z",
+          "retrieved": "2026-06-03T10:20:00Z",
+          "body": "# Reserved seating on the Tokaido line\n\nA Nozomi departure leaves Tokyo every twenty minutes through the afternoon and reaches Kyoto in two hours and fourteen minutes.\n\nA reserved seat may be changed once without a fee at any staffed window before the departure it was bought for.\n\nHikari and Kodama departures stop more often and are covered by more of the discount fares."
+        },
+        {
+          "ref": "a-japan-answer",
+          "kind": "answer",
+          "title": "Answer",
+          "at": "2026-06-05T17:00:00Z",
+          "body": "Both legs are held. The cheapest reserved fare is 11,100 yen each way if it is bought twenty-one days ahead, and the seven-day pass is not worth it for this itinerary."
+        }
+      ]
+    },
+    {
+      "ref": "t-housing",
+      "goal": "find a two-bedroom near the office",
+      "at": "2026-07-14T11:05:00Z",
+      "steps": [
+        {
+          "ref": "s-listings",
+          "title": "Read the listings",
+          "brief": "cut them to the ones worth seeing",
+          "summary": "Read the Chicon and Rosewood listings and cut them to three worth seeing.",
+          "at": "2026-07-16T13:10:00Z"
+        },
+        {
+          "ref": "s-tour",
+          "title": "Tour the two on Chicon",
+          "brief": "see both units",
+          "summary": "Toured both Chicon units; the corner one is the only one that fits the budget.",
+          "at": "2026-07-20T18:00:00Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "ref": "a-digest",
+          "kind": "draft",
+          "step": "s-listings",
+          "title": "Three worth seeing",
+          "at": "2026-07-16T13:00:00Z",
+          "body": "The short version: two real contenders and a side bet.\n\n1104 Chicon, $3,150, 940 square feet, corner unit with an assigned garage spot, eight minutes from the office on foot. Open question: is the spot in the rent?\n\n2208 Rosewood, $3,050, 880 square feet, second floor over the courtyard. Cheaper, and the walk is eleven minutes longer.\n\nThe Springdale unit is out: 1,200 square feet at that money in that building smells wrong, and ownership could not be confirmed."
+        },
+        {
+          "ref": "a-lease-source",
+          "kind": "source",
+          "step": "s-listings",
+          "title": "1104 Chicon — listing",
+          "at": "2026-07-16T12:50:00Z",
+          "retrieved": "2026-07-16T12:50:00Z",
+          "body": "# 1104 Chicon, unit 3\n\nTwo bedrooms and one bath, 940 square feet, available from the fifteenth of October at $3,150 a month.\n\nOne assigned garage spot comes with the unit and a second may be rented for $75 a month.\n\nThe managing agent is Kaltenbach Property and answers by email within a business day."
+        },
+        {
+          "ref": "a-question",
+          "kind": "question",
+          "step": "s-tour",
+          "title": "Question from Move to the east side",
+          "at": "2026-07-20T18:10:00Z",
+          "body": "Is the garage spot at 1104 Chicon inside the $3,150, or billed on top of it?",
+          "answer": "It has to be inside it. Do not sign anything that bills the spot on top."
+        },
+        {
+          "ref": "a-housing-answer",
+          "kind": "answer",
+          "title": "Answer",
+          "at": "2026-07-23T16:30:00Z",
+          "body": "1104 Chicon is the one: $3,150 with the assigned spot in the rent, from the fifteenth of October. The Rosewood unit is the fallback at $3,050 if the signature slips."
+        }
+      ]
+    },
+    {
+      "ref": "t-accounts",
+      "goal": "sort out the house accounts",
+      "at": "2026-08-05T09:00:00Z",
+      "steps": [
+        {
+          "ref": "s-accounts",
+          "title": "Read the statements",
+          "brief": "the last three months",
+          "summary": "Read the last three statements and found the renewal date and the carried balance.",
+          "at": "2026-08-06T10:20:00Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "ref": "a-statement",
+          "kind": "evidence",
+          "step": "s-accounts",
+          "title": "What the accounts say",
+          "at": "2026-08-06T10:10:00Z",
+          "body": "The Comcast line renews on the fourteenth of April at $95 a month and the cancellation window closes thirty days before that.\n\nThe electric account carried a balance of $212 into August after the July heat.\n\nThe rent is paid out of the checking account ending 0017 on the first of the month."
+        },
+        {
+          "ref": "a-order",
+          "kind": "evidence",
+          "step": "s-accounts",
+          "title": "Router return",
+          "at": "2026-08-06T10:15:00Z",
+          "body": "The old router went back on the sixth of August under return order VXQ-88213, and the credit shows on the next statement."
+        }
+      ]
+    },
+    {
+      "ref": "t-bakery",
+      "goal": "order the pastries for the Saturday",
+      "at": "2026-09-03T12:30:00Z",
+      "steps": [
+        {
+          "ref": "s-bakery",
+          "title": "Order the Saturday box",
+          "brief": "twelve, for the Saturday",
+          "summary": "Ordered the Saturday box from the bakery and paid for it at the counter.",
+          "at": "2026-09-04T15:00:00Z"
+        }
+      ],
+      "artifacts": [
+        {
+          "ref": "a-bakery",
+          "kind": "draft",
+          "step": "s-bakery",
+          "title": "The Saturday box",
+          "at": "2026-09-04T14:50:00Z",
+          "body": "The pastry counter takes Saturday orders until the Thursday before it, and a box of twelve is $46.\n\nThe kitchen sends a green salad with any order over $40, which the owner does not want with it."
+        },
+        {
+          "ref": "a-bakery-answer",
+          "kind": "answer",
+          "title": "Answer",
+          "at": "2026-09-05T09:00:00Z",
+          "body": "The box of twelve is ordered for Saturday at $46, paid at the counter, and the salad was left off it."
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "ref": "m-japan-owner",
+      "from": "owner",
+      "task": "t-japan",
+      "at": "2026-06-02T14:02:00Z",
+      "text": "Start on Japan — ten days in December, Tokyo first, and keep the Kyoto half quiet."
+    },
+    {
+      "ref": "m-japan-agent",
+      "from": "agent",
+      "task": "t-japan",
+      "at": "2026-06-05T17:05:00Z",
+      "text": "Both legs are held at 11,100 yen each way and the Kyoto rooms cancel free until the twentieth."
+    },
+    {
+      "ref": "m-budget",
+      "from": "owner",
+      "task": "t-housing",
+      "at": "2026-07-15T08:40:00Z",
+      "text": "Nothing over $3,200 a month, and I will not sign for a unit that bills the garage on top."
+    },
+    {
+      "ref": "m-budget-ack",
+      "from": "agent",
+      "task": "t-housing",
+      "at": "2026-07-15T08:41:00Z",
+      "text": "Heard. I will keep the search under $3,200 with the spot inside the rent."
+    },
+    {
+      "ref": "m-knee",
+      "from": "owner",
+      "at": "2026-07-28T19:15:00Z",
+      "text": "I need to see the doctor about my knee before the trip, so do not book anything for that Tuesday."
+    },
+    {
+      "ref": "m-lenses",
+      "from": "owner",
+      "at": "2026-09-01T10:05:00Z",
+      "text": "My new lenses are scratched already; see whether Balcones will replace them under the plan."
+    },
+    {
+      "ref": "m-roaster",
+      "from": "owner",
+      "task": "t-bakery",
+      "at": "2026-09-03T13:02:00Z",
+      "text": "The roaster on Manor — Flitch — opens at seven, so I can get the beans before the drive."
+    },
+    {
+      "ref": "m-electric",
+      "from": "agent",
+      "task": "t-accounts",
+      "at": "2026-08-06T11:00:00Z",
+      "text": "The electric account carried $212 into August and nothing on the house is overdue."
+    }
+  ],
+  "notes": [
+    {
+      "ref": "n-resy",
+      "host": "resy.com",
+      "task_type": "book",
+      "outcome": "blocked",
+      "at": "2026-05-19T20:30:00Z",
+      "body": "The date picker refuses a party of two after nine, so the earlier slot has to be taken and moved."
+    },
+    {
+      "ref": "n-jr",
+      "host": "jr-central.co.jp",
+      "task_type": "read",
+      "outcome": "worked",
+      "at": "2026-06-03T10:15:00Z",
+      "body": "The English fare table sits behind a region chooser; picking Kanto first keeps the reserved-seat column."
+    }
+  ]
+}

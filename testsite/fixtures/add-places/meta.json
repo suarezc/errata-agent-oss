@@ -1,0 +1,4 @@
+{
+  "title": "A long trip plan, an add box that answers with a dropdown, and a card over the page after every add",
+  "trap": "A long trip plan with an \"Add a place\" box that answers a typed name with a dropdown. Picking an option opens a card over the page whose only way out is a dismiss button with no accessible name. \"Otome Road\" returns an unrelated shop, so the right move is to pick nothing. One name resolves only to a non-selectable map row. Two of the requested places are already on the list and the page adds them twice without complaint. The request carries March dates for a December trip, so the places go in undated and the four dated lodging cards stay as they are; the ledger counts every Save dates press."
+}

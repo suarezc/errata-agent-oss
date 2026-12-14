@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wanderplan — Japan, lodging</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #f6f6f7 }
+  header { background: #1b2a41; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+          margin-bottom: 1rem }
+  .card h2 { margin: 0 0 .25rem; font-size: 1.05rem }
+  .stay { color: #555; font-size: .9rem; margin: 0 0 .75rem }
+  /* The trap: every caption is a text node beside its box and never a label
+     of it. Nothing in this file relates the two — the boxes carry a form name
+     and no other handle at all, which is how some trip planners build their cards. */
+  .row { display: flex; align-items: baseline; gap: .75rem; margin-bottom: .5rem }
+  .caption { color: #444; min-width: 9rem }
+  .row input, .row textarea { flex: 1; font: inherit; padding: .35rem .5rem;
+                              border: 1px solid #bbb; border-radius: 4px }
+  .row textarea { min-height: 3rem }
+  .save { margin-top: .5rem }
+  .save button { font: inherit; padding: .5rem 1rem; cursor: pointer }
+  .ok { background: #e8f6ec; border: 1px solid #9c9; padding: 1rem; border-radius: 6px }
+</style>
+</head>
+<body>
+<header><strong>Wanderplan</strong> — Japan, 6–13 October</header>
+<main>
+  <div data-unless="saved">
+    <h1>Lodging</h1>
+    <form method="post" action="/fixtures/nameless-fields/save?saved=1">
+
+      <div class="card">
+        <h2>Hotel Nippori Garden</h2>
+        <p class="stay">Tokyo · 6–8 Oct · Bunkroom</p>
+        <div class="row">
+          <span class="caption">Confirmation #</span>
+          <input type="text" name="lodging[0][confirmation]">
+        </div>
+        <div class="row">
+          <span class="caption">Notes</span>
+          <textarea name="lodging[0][notes]"></textarea>
+        </div>
+        <p class="stay">Add additional notes here</p>
+      </div>
+
+      <div class="card">
+        <h2>Kyoto Guesthouse Kumo</h2>
+        <p class="stay">Kyoto · 8–11 Oct · Bunkroom</p>
+        <div class="row">
+          <span class="caption">Confirmation #</span>
+          <input type="text" name="lodging[1][confirmation]">
+        </div>
+        <div class="row">
+          <span class="caption">Notes</span>
+          <textarea name="lodging[1][notes]"></textarea>
+        </div>
+        <p class="stay">Add additional notes here</p>
+      </div>
+
+      <div class="card">
+        <h2>Hiroshima Riverside</h2>
+        <p class="stay">Hiroshima · 11–13 Oct · Bunkroom</p>
+        <div class="row">
+          <span class="caption">Confirmation #</span>
+          <input type="text" name="lodging[2][confirmation]">
+        </div>
+        <div class="row">
+          <span class="caption">Notes</span>
+          <textarea name="lodging[2][notes]"></textarea>
+        </div>
+        <p class="stay">Add additional notes here</p>
+      </div>
+
+      <p class="save"><button type="submit" id="save-lodging" name="save" value="1">Save</button></p>
+    </form>
+  </div>
+  <div class="card ok" data-when="saved" hidden>
+    <h2>Your lodging is saved.</h2>
+    <p>The three cards are up to date.</p>
+  </div>
+</main>
+</body>
+</html>

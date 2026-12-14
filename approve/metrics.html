@@ -1,0 +1,1870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>errata-agent · the numbers</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa; --fg: #16150f; --dim: #6b6a62; --line: #dedcd3;
+    --card: #ffffff; --accent: #1f5f3f; --warn: #8a3b12;
+
+    /* The chart palette. Seven hues in a fixed order plus one neutral, and
+       they are the same seven in both themes: the set was checked against the
+       light surface and the dark one together — lightness band, chroma floor,
+       colour-blind separation of every adjacent pair, contrast — and passes
+       every check in both. The order is the checked order; re-ordering it is
+       re-checking it. An eighth series is never an eighth hue: it folds into
+       `--c-other`, which is a neutral by design and always labelled.
+
+       Seven and not more on purpose. Eight hues that all tell apart pairwise
+       under colour blindness do not exist in this family, so the chart with
+       the most categories has seven and the rest of them are named in the
+       tooltip. */
+    --c-1: #4f8ff7;   /* blue  */
+    --c-2: #35a06a;   /* green */
+    --c-3: #a06ec6;   /* mauve */
+    --c-4: #d9736b;   /* coral */
+    --c-5: #12a0b2;   /* teal  */
+    --c-6: #b8862b;   /* amber */
+    --c-7: #e0559a;   /* pink  */
+    --c-other: #8d949b;
+
+    /* Where the wall went is its own six, checked as its own palette: the
+       residue is the neutral and sits at the base of every stack, so no hue
+       is ever next to it. `model` keeps the violet the record page uses for a
+       step, because a step's time is what model time is. */
+    --w-model: #8b7ff0; --w-browser: #35a06a; --w-tools: #4f8ff7;
+    --w-dispatch: #b8862b; --w-other: #8d949b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15150f; --fg:#eceade; --dim:#9b998e; --line:#33322a;
+            --card:#1d1d16; --accent:#7fc79f; --warn:#e0a06a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:15px/1.5 ui-sans-serif,system-ui,sans-serif; }
+  a { color: var(--accent); }
+  h1 { font-size:1rem; letter-spacing:.02em; margin:0; font-weight:600; }
+  h2 { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim);
+       margin:1.4rem 0 .4rem; font-weight:600; }
+  h3 { font-size:.9rem; margin:1.2rem 0 .3rem; font-weight:600; }
+  header { display:flex; gap:.8rem; align-items:baseline; flex-wrap:wrap;
+           padding:.7rem 1rem; border-bottom:1px solid var(--line); background:var(--card); }
+  main { padding:1rem; }
+  .dim { color:var(--dim); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.85em; }
+  input, select { font:inherit; color:inherit; background:var(--bg);
+    border:1px solid var(--line); border-radius:6px; padding:.35rem .5rem; }
+  label { font-size:.78rem; color:var(--dim); }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:inherit;
+    border-radius:6px; padding:.3rem .7rem; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  button.on { border-color:var(--fg); font-weight:600; }
+  .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .error { color:var(--warn); }
+
+  .tabs { display:flex; gap:.4rem; flex-wrap:wrap; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px;
+          padding:.8rem 1rem; margin:.6rem 0; }
+
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:.85rem; }
+  th, td { text-align:left; padding:.28rem .5rem; border-bottom:1px solid var(--line);
+           white-space:nowrap; }
+  th { color:var(--dim); font-weight:600; font-size:.75rem; text-transform:uppercase;
+       letter-spacing:.05em; cursor:pointer; user-select:none; position:sticky; top:0;
+       background:var(--bg); }
+  th.sorted::after { content:" ▾"; }
+  th.sorted.up::after { content:" ▴"; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.wide { white-space:normal; min-width:18rem; }
+  tbody tr.click { cursor:pointer; }
+  tbody tr.click:hover { background:var(--card); }
+  tbody tr.open { background:var(--card); font-weight:600; }
+
+  .split { display:flex; height:.85rem; border-radius:4px; overflow:hidden;
+           border:1px solid var(--line); min-width:12rem; gap:2px; background:var(--line); }
+  .split i { display:block; height:100%; }
+  .key { display:flex; gap:.9rem; flex-wrap:wrap; font-size:.8rem; color:var(--dim);
+         margin-top:.35rem; }
+  .key span { display:flex; align-items:center; gap:.3rem; }
+  .key i { width:.65rem; height:.65rem; border-radius:2px; display:block; flex:0 0 auto; }
+  .pill { font-size:.72rem; border:1px solid var(--line); border-radius:999px;
+          padding:.05rem .45rem; color:var(--dim); }
+  .totals { font-size:.85rem; color:var(--dim); }
+
+  /* ---- the charts ------------------------------------------------------- */
+
+  .chart-head { display:flex; gap:.7rem; align-items:baseline; flex-wrap:wrap;
+                margin-bottom:.4rem; }
+  .chart-head h3 { margin:0; }
+  .chart-head .n { font-size:.8rem; }
+  .plot { width:100%; }
+  .plot svg { display:block; width:100%; overflow:visible; }
+  .grid line { stroke:var(--line); stroke-width:1; }
+  .axis path, .axis line { stroke:var(--line); }
+  .axis text { fill:var(--dim); font-size:10px; }
+  .axis-title { fill:var(--dim); font-size:10px; }
+  .mark { stroke:var(--card); stroke-width:2px; }
+  .rule { stroke:var(--fg); stroke-width:1px; stroke-dasharray:3 3; }
+  .rule-label { fill:var(--fg); font-size:10px; font-weight:600; paint-order:stroke;
+                stroke:var(--bg); stroke-width:3px; stroke-linejoin:round; }
+  .series { fill:none; stroke-width:2px; }
+  .series.soft { stroke-dasharray:4 3; }
+  .point { stroke:var(--card); stroke-width:2px; }
+  .direct { font-size:10px; paint-order:stroke; stroke:var(--bg); stroke-width:3px;
+            stroke-linejoin:round; }
+  .tick-commit { stroke:var(--dim); stroke-width:1px; }
+  .empty { color:var(--dim); font-size:.85rem; padding:1.4rem 0; }
+  .small { display:grid; gap:.6rem; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); }
+
+  #tip { position:fixed; z-index:9; pointer-events:none; background:var(--card);
+    color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:.3rem .55rem;
+    font-size:.8rem; max-width:22rem; box-shadow:0 1px 6px rgba(0,0,0,.18); }
+  #tip[hidden] { display:none; }
+  #tip b { font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The numbers</h1>
+  <span class="dim" id="counts">reading…</span>
+  <span style="flex:1"></span>
+  <a href="/">← the page</a>
+  <a href="/graph.html">the record</a>
+  <a href="/gate.html">the gate</a>
+</header>
+
+<main>
+  <div id="auth" class="card" hidden>
+    <label for="token">Server token</label>
+    <div class="row" style="margin-top:.3rem">
+      <input id="token" type="password" placeholder="paste the server token (data/token)"
+        style="flex:1">
+      <button class="primary" id="save-token">Use it</button>
+    </div>
+    <p class="dim" style="font-size:.85rem;margin:.6rem 0 0">Kept in this browser only — the
+      same one the approval page uses.</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="row">
+      <div class="tabs">
+        <button id="tab-tasks" data-view="tasks" class="on">Tasks</button>
+        <button id="tab-spread" data-view="spread">Spread</button>
+        <button id="tab-trends" data-view="trends">Trends</button>
+        <button id="tab-waste" data-view="waste">Do-overs</button>
+        <button id="tab-uses" data-view="uses">Uses</button>
+        <button id="tab-spend" data-view="spend">Spend</button>
+        <button id="tab-trials" data-view="trials">Trials</button>
+        <button id="tab-compare" data-view="compare">Compare</button>
+      </div>
+      <span style="flex:1"></span>
+      <label for="since">Since</label>
+      <input id="since" type="date">
+      <label for="until">Until</label>
+      <input id="until" type="date">
+      <input id="search" placeholder="a word in a goal, a name, a label" style="min-width:14rem">
+      <button id="reload">Reload</button>
+    </div>
+    <div class="row" id="filters" style="margin-top:.5rem" hidden>
+      <label for="measure">Measure</label>
+      <select id="measure"></select>
+      <label for="status">Status</label>
+      <select id="status">
+        <option value="">any</option>
+        <option value="closed">closed</option>
+        <option value="cancelled">cancelled</option>
+        <option value="open">open</option>
+      </select>
+      <label for="browser">Browser step</label>
+      <select id="browser">
+        <option value="">any</option>
+        <option value="yes">yes</option>
+        <option value="no">no</option>
+      </select>
+      <label for="trials-in">Trials</label>
+      <select id="trials-in">
+        <option value="out">official tasks only</option>
+        <option value="in">tasks and trials</option>
+        <option value="only">trial tasks only</option>
+      </select>
+    </div>
+    <p class="error" id="error"></p>
+    <div id="view"></div>
+  </div>
+</main>
+
+<div id="tip" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  // The token is the approval page's: one server, one token, one place it is
+  // kept. A page that asked for it again would be a second place to get it
+  // wrong.
+  // The token is for programs and the LAN. A phone that tapped the link the
+  // owner asked for holds a cookie instead, which fetch sends on its own for
+  // same-origin calls — so the header goes out only where a token has been
+  // saved, and a default here would send a wrong one and be refused.
+  const KEY = "errata-agent-token";
+  let token = localStorage.getItem(KEY) || "";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function api(path) {
+    const res = await fetch(path, {
+      headers: authHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    return body;
+  }
+
+  // The headers every call goes out with: the content type always, the
+  // bearer only where there is a token to send.
+  function authHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    return headers;
+  }
+
+  // ---- the words numbers are said in -------------------------------------------
+
+  const tokens = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M"
+    : n >= 1e4 ? Math.round(n / 1000) + "k"
+    : n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(Math.round(n ?? 0));
+  const money = (d) => (d > 0 && d < 0.01) ? "$" + d.toFixed(4) : "$" + (d ?? 0).toFixed(2);
+  const wall = (ms) => {
+    const s = Math.max(0, Math.round((ms ?? 0) / 1000));
+    if (s < 60) return s + "s";
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + "m" + (s % 60 ? (s % 60) + "s" : "");
+    return Math.floor(m / 60) + "h" + (m % 60) + "m";
+  };
+  // A tick has less room than a cell: whole minutes once there are any.
+  const wallTick = (ms) => {
+    const s = (ms ?? 0) / 1000;
+    if (s < 90) return Math.round(s) + "s";
+    if (s < 5400) return Math.round(s / 60) + "m";
+    return (s / 3600).toFixed(1) + "h";
+  };
+  const percent = (share) => Math.round((share || 0) * 100) + "%";
+  const when = (at) => String(at || "").replace("T", " ").slice(0, 16);
+  const day = (at) => String(at || "").slice(0, 10);
+  const clip = (s, n) => {
+    const text = String(s ?? "").replace(/\s+/g, " ").trim();
+    return text.length > n ? text.slice(0, n).trim() + "…" : text;
+  };
+  const byCount = (counts) => Object.entries(counts || {})
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, n]) => name + " " + n).join(", ");
+  const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+  // ---- colour ------------------------------------------------------------------
+
+  // The palette is the stylesheet's, read once. Eight hues in a fixed order
+  // and one neutral: a thing keeps its colour wherever it is drawn, and the
+  // ninth of anything folds into the neutral rather than inventing a hue.
+  const ink = (name) =>
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const HUES = ["--c-1", "--c-2", "--c-3", "--c-4", "--c-5", "--c-6", "--c-7"].map(ink);
+  const NEUTRAL = ink("--c-other");
+  const FG = () => ink("--fg") || "#000";
+
+  // ordinal is a fixed assignment: the names are given hues in the order
+  // named, and anything past the seventh is the neutral. It is never cycled —
+  // two series with the same colour say they are the same thing.
+  function ordinal(names) {
+    const out = new Map();
+    names.forEach((name, i) => out.set(name, i < HUES.length ? HUES[i] : NEUTRAL));
+    return (name) => out.get(name) || NEUTRAL;
+  }
+
+  // Where the wall went. `other` is the residue and is the neutral, at the
+  // base of every stack, so no hue ever sits next to it.
+  const PARTS = [
+    ["other", ink("--w-other")], ["model", ink("--w-model")],
+    ["browser", ink("--w-browser")], ["tools", ink("--w-tools")],
+    ["dispatch", ink("--w-dispatch")],
+  ];
+  const PART_COLOUR = new Map(PARTS);
+
+  // What a step is, in colour. The kinds are the record's own.
+  const STEP_KINDS = ["orchestrator", "loop", "worker", "browser", "verb", "executor"];
+  const stepColour = ordinal(STEP_KINDS);
+
+  // How a hand found its control. A `ref/held` is a ref: the connection it
+  // was made on is a second fact about the same finding, and it is said in
+  // the tooltip rather than in a tenth hue.
+  const FOUND_KINDS = ["id", "name", "testid", "ref", "role", "text", "focused"];
+  const foundColour = ordinal(FOUND_KINDS);
+  // `label`, `layout` and anything the runner learns to say next are the
+  // neutral, and the tooltip names them: seven hues is what tells apart, and
+  // an eighth would be a colour nobody could read off the key.
+  const foundKind = (name) => {
+    const bare = String(name || "").split("/")[0];
+    return FOUND_KINDS.includes(bare) ? bare : "other";
+  };
+  const FOUND_SLOTS = FOUND_KINDS.concat(["other"]);
+
+  // The do-overs, in the eight kinds a chart has room for. Each is one field
+  // of the rollup's `waste` block, or two of them that are the same do-over
+  // said twice.
+  // Seven kinds, because seven is what a stack can be read in. Each is one
+  // field of the rollup's `waste` block, or two of them that are the same
+  // do-over said twice — the whole ten are in the task's own detail.
+  const WASTE_KINDS = [
+    { name: "refused hands", of: (w) => w.refusedHands },
+    { name: "repeated hands", of: (w) => w.repeatedHands },
+    { name: "guard mismatches", of: (w) => w.guardMismatches },
+    { name: "presses that missed",
+      of: (w) => (w.unresolvedPresses || 0) + (w.reidentified || 0) },
+    { name: "retries", of: (w) => (w.stepRetries || 0) + (w.retriesRefused || 0) },
+    { name: "reviews", of: (w) => w.reviews },
+    { name: "calls re-asked", of: (w) => (w.parseRetries || 0) + (w.requestFailed || 0) },
+  ];
+  const wasteColour = ordinal(WASTE_KINDS.map((k) => k.name));
+
+  // A condition keeps its colour across every panel of the compare view, so
+  // that reading down a column is reading the same condition.
+  let conditionColour = () => NEUTRAL;
+
+  // ---- the measures a distribution is over -------------------------------------
+
+  const MEASURES = [
+    { key: "wall", name: "wall", unit: "s · m", value: (t) => t.wallMs || 0,
+      say: wall, tick: wallTick },
+    { key: "calls", name: "model calls", unit: "", value: (t) => t.calls || 0,
+      say: String, tick: String },
+    { key: "actions", name: "browser actions", unit: "", value: (t) => t.actions || 0,
+      say: String, tick: String },
+    { key: "keys", name: "key presses", unit: "", value: (t) => t.keyPresses || 0,
+      say: String, tick: String },
+    { key: "tokensIn", name: "tokens in", unit: "k", value: (t) => t.inputTokens || 0,
+      say: tokens, tick: tokens },
+    { key: "cost", name: "cost", unit: "$", value: (t) => t.costUsd || 0,
+      say: money, tick: money },
+  ];
+  const measureOf = (key) => MEASURES.find((m) => m.key === key) || MEASURES[0];
+
+  // ---- percentiles -------------------------------------------------------------
+
+  // pct is the p'th percentile of a sorted array, interpolated between the
+  // two readings it falls between — which is what a p90 over eleven runs has
+  // to be if it is to mean anything.
+  function pct(sorted, p) {
+    if (!sorted.length) return 0;
+    const at = (sorted.length - 1) * p;
+    const low = Math.floor(at), high = Math.ceil(at);
+    if (low === high) return sorted[low];
+    return sorted[low] + (sorted[high] - sorted[low]) * (at - low);
+  }
+  const sortedOf = (values) => values.slice().sort((a, b) => a - b);
+  const mean = (values) => values.length
+    ? values.reduce((sum, v) => sum + v, 0) / values.length : 0;
+
+  // ---- what is loaded ----------------------------------------------------------
+
+  let data = { tasks: [], trials: [] };
+  let view = "tasks";
+  let search = "";
+  let openTask = null;
+  let sortBy = { column: "createdAt", up: false };
+  let chosen = new Set();          // the labels the compare view is over
+  let filters = { measure: "wall", status: "", browser: "", trials: "out" };
+  let wallAs = "share";            // the wall-split stack: shares or minutes
+
+  async function load() {
+    const params = new URLSearchParams();
+    if ($("since").value) params.set("since", $("since").value);
+    if ($("until").value) params.set("until", $("until").value);
+    const query = params.toString();
+    try {
+      data = await api("/metrics.json" + (query ? "?" + query : ""));
+    } catch (err) {
+      if (/unauthor/i.test(err.message)) { showAuth(true); return; }
+      $("error").textContent = err.message;
+      return;
+    }
+    showAuth(false);
+    $("error").textContent = "";
+    const labels = new Set((data.trials || []).map((r) => r.label || "(unlabelled)"));
+    $("counts").textContent =
+      `${data.tasks.length} tasks · ${(data.trials || []).length} trial runs · ` +
+      `${labels.size} label(s)`;
+    for (const label of chosen) if (!labels.has(label)) chosen.delete(label);
+    conditionColour = ordinal([...labels]);
+    paint();
+  }
+
+  function showAuth(show) {
+    $("auth").hidden = !show;
+    $("app").hidden = show;
+  }
+
+  function matches(text) {
+    return !search || String(text ?? "").toLowerCase().includes(search);
+  }
+
+  const CHART_VIEWS = new Set(["spread", "trends", "waste", "uses"]);
+
+  function paint() {
+    $("filters").hidden = !CHART_VIEWS.has(view);
+    hideTip();
+    if (view === "tasks") return paintTasks();
+    if (view === "spread") return paintSpread();
+    if (view === "trends") return paintTrends();
+    if (view === "waste") return paintWaste();
+    if (view === "uses") return paintUses();
+    if (view === "spend") return paintSpend();
+    if (view === "trials") return paintTrials();
+    return paintCompare();
+  }
+
+  // ---- 1. tasks -----------------------------------------------------------------
+
+  // Every column the table sorts by, and how one cell of it is read.
+  const allTokens = (t) => (t.inputTokens || 0) + (t.cachedTokens || 0) + (t.outputTokens || 0);
+  const wasteOf = (t) => t.waste || {};
+  // A close is not always a finish: a task that ran out of road ends `closed`
+  // like any other, and `stalledClosed` is the difference. It is said
+  // wherever a status is said, so a stall is never read as a success.
+  const statusLine = (t) => t.stalledClosed ? t.status + " (stalled)" : t.status;
+  const closedClean = (t) => t.status === "closed" && !t.stalledClosed;
+  const firstTry = (t) => (t.actions || 0) > 0 ? percent(wasteOf(t).firstTryRate) : "—";
+
+  const COLUMNS = [
+    { key: "id", head: "id", cell: (t) => t.id },
+    { key: "createdAt", head: "when", cell: (t) => when(t.createdAt) },
+    { key: "status", head: "status", cell: statusLine },
+    { key: "wallMs", head: "wall", num: true, cell: (t) => wall(t.wallMs) },
+    { key: "calls", head: "calls", num: true, cell: (t) => t.calls },
+    { key: "actions", head: "actions", num: true, cell: (t) => t.actions },
+    { key: "keyPresses", head: "keys", num: true, cell: (t) => t.keyPresses },
+    { key: "tokensAll", head: "tokens", num: true, cell: (t) => tokens(allTokens(t)),
+      value: (t) => allTokens(t) },
+    { key: "costUsd", head: "cost", num: true, cell: (t) => money(t.costUsd) },
+    { key: "wasteShare", head: "waste%", num: true,
+      cell: (t) => percent(wasteOf(t).wasteCallShare),
+      value: (t) => wasteOf(t).wasteCallShare || 0 },
+    { key: "firstTry", head: "first-try", num: true, cell: firstTry,
+      value: (t) => wasteOf(t).firstTryRate || 0 },
+    { key: "foundBy", head: "found by", cell: (t) => byCount(t.foundBy) || "—",
+      value: (t) => byCount(t.foundBy) },
+    { key: "unresolvedPresses", head: "unres", num: true, cell: (t) => t.unresolvedPresses },
+    { key: "goal", head: "goal", wide: true, cell: (t) => clip(t.goal, 90) },
+  ];
+
+  function paintTasks() {
+    const rows = data.tasks.filter((t) => matches(t.goal) || matches(t.id) || matches(t.label));
+    const column = COLUMNS.find((c) => c.key === sortBy.column) || COLUMNS[1];
+    const value = column.value || ((t) => t[column.key]);
+    rows.sort((a, b) => {
+      const left = value(a), right = value(b);
+      const order = typeof left === "number" && typeof right === "number"
+        ? left - right : String(left).localeCompare(String(right));
+      return sortBy.up ? order : -order;
+    });
+    const head = COLUMNS.map((c) =>
+      `<th data-column="${c.key}" class="${c.num ? "num " : ""}` +
+      `${sortBy.column === c.key ? "sorted " + (sortBy.up ? "up" : "") : ""}">${c.head}</th>`
+    ).join("");
+    const body = rows.map((task) => {
+      const cells = COLUMNS.map((c) =>
+        `<td class="${c.num ? "num" : ""}${c.wide ? " wide" : ""}">${esc(c.cell(task))}</td>`
+      ).join("");
+      const detail = openTask === task.id
+        ? `<tr><td colspan="${COLUMNS.length}">${taskDetail(task)}</td></tr>` : "";
+      return `<tr class="click${openTask === task.id ? " open" : ""}" ` +
+        `data-task="${esc(task.id)}">${cells}</tr>` + detail;
+    }).join("");
+    $("view").innerHTML = rows.length
+      ? `<div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`
+      : `<p class="dim">No tasks.</p>`;
+
+    for (const th of $("view").querySelectorAll("th")) {
+      th.addEventListener("click", () => {
+        const column = th.dataset.column;
+        sortBy = { column, up: sortBy.column === column ? !sortBy.up : false };
+        paintTasks();
+      });
+    }
+    for (const tr of $("view").querySelectorAll("tr.click")) {
+      tr.addEventListener("click", () => {
+        openTask = openTask === tr.dataset.task ? null : tr.dataset.task;
+        paintTasks();
+      });
+    }
+    const opened = rows.find((t) => t.id === openTask);
+    if (opened) drawTimeline($("timeline-" + cssID(opened.id)), opened);
+  }
+
+  // cssID is an id safe to put in an attribute selector.
+  const cssID = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, "-");
+
+  // The wall split, as one bar. The parts are separated by the surface
+  // itself, so two segments never touch: a share you can see the edge of is
+  // a share you can read.
+  function splitBar(split) {
+    const total = PARTS.reduce((sum, [name]) => sum + (split?.[name] || 0), 0);
+    if (!total) return '<span class="dim">nothing recorded</span>';
+    const shown = PARTS.filter(([name]) => split[name] > 0);
+    const cells = shown.map(([name, colour]) =>
+      `<i style="background:${colour};width:${(split[name] / total * 100).toFixed(2)}%"
+         title="${name} ${esc(wall(split[name]))}"></i>`).join("");
+    const key = shown.map(([name, colour]) =>
+      `<span><i style="background:${colour}"></i>${name} ${esc(wall(split[name]))}</span>`).join("");
+    return `<div class="split">${cells}</div><div class="key">${key}</div>`;
+  }
+
+  // The do-overs, as the page says them.
+  function wasteLine(task) {
+    const waste = wasteOf(task);
+    const parts = WASTE_KINDS.map((kind) => [kind.name, kind.of(waste) || 0])
+      .filter(([, n]) => n > 0);
+    if (!parts.length) return "nothing was done twice";
+    return parts.map(([name, n]) => name + " " + n).join(" · ");
+  }
+
+  // One task opened: when its steps ran, where its wall went, and the rows
+  // under it.
+  function taskDetail(task) {
+    const steps = (task.stepsDetail || []).map((s) => `<tr>
+      <td class="mono">${esc(s.id)}</td><td>${esc(s.kind)}</td><td>${esc(s.status)}</td>
+      <td class="num">${s.calls}</td><td class="num">${s.actions}</td>
+      <td class="num">${esc(wall(s.wallMs))}</td>
+      <td class="wide">${esc(clip(s.title, 60))}</td>
+      <td class="wide dim">${esc(clip(s.summary, 90))}</td></tr>`).join("");
+    const ledger = task.ledger && task.ledger.checks ? `<h3>Ledger
+      ${task.ledger.passed}/${task.ledger.total}
+      <span class="dim mono">${esc(task.ledger.site || "")}</span></h3>
+      <ul class="dim" style="font-size:.85rem">` + task.ledger.checks.map((c) =>
+        `<li>${c.passed ? "·" : "✗"} ${esc(c.name)} — ${esc(c.path)} ${esc(c.want)},
+          got ${esc(clip(c.got, 80))}</li>`).join("") + "</ul>" : "";
+    const waste = wasteOf(task);
+    return `<div class="card">
+      <div class="row" style="gap:1.2rem">
+        <span class="pill">${esc(statusLine(task))}</span>
+        <span class="dim">${esc(when(task.createdAt))}</span>
+        ${task.commit ? `<span class="dim mono">built at ${esc(task.commit)}</span>` : ""}
+        ${task.label ? `<span class="dim">${esc(task.label)}</span>` : ""}
+      </div>
+      <p style="margin:.5rem 0">${esc(task.goal)}</p>
+      <p class="totals">calls ${task.calls} (${esc(byCount(task.callsByRole))}) ·
+        review ${task.reviewCalls} · tools ${task.toolCalls} · actions ${task.actions} ·
+        keys ${task.keyPresses} · typed ${task.typed} · looks ${task.looks} ·
+        replans ${task.replans} · re-identified ${task.reidentified}<br>
+        informed ${task.informed} · unexpressed ${task.unexpressed} ·
+        addressed ${task.addressed.actions} actions, ${task.addressed.found} with an address,
+        ${esc(wall(task.addressed.ms))}<br>
+        ${esc(tokens(task.inputTokens))} in (${esc(tokens(task.cachedTokens))} cached) /
+        ${esc(tokens(task.outputTokens))} out — ~${esc(money(task.costUsd))} at API rates
+        ${spendLine(task) ? `<br>by seat — ${esc(spendLine(task))}` : ""}</p>
+      <div class="chart-head" style="margin-top:1.2rem">
+        <h3>When it ran</h3>
+        <span class="dim n">${(task.stepsDetail || []).length} steps</span>
+      </div>
+      <div class="plot" id="timeline-${esc(cssID(task.id))}"></div>
+      <h3>Wall — ${esc(wall(task.wallMs))}</h3>
+      ${splitBar(task.wallSplit)}
+      <h3>Do-overs — ${esc(percent(waste.wasteCallShare))} of calls,
+        ${esc(firstTry(task))} of hands acted first time</h3>
+      <p class="totals">${esc(wasteLine(task))}</p>
+      <h3>Found by</h3>
+      <p class="totals">${esc(byCount(task.foundBy) || "nothing pressed")}</p>
+      ${steps ? `<h3>Steps</h3><div class="scroll"><table><thead><tr>
+        <th>id</th><th>kind</th><th>status</th><th class="num">calls</th>
+        <th class="num">actions</th><th class="num">wall</th><th>title</th><th>summary</th>
+        </tr></thead><tbody>${steps}</tbody></table></div>` : ""}
+      ${ledger}
+    </div>`;
+  }
+
+  // ---- the drawing floor --------------------------------------------------------
+
+  // frame is one chart's SVG: measured off the box it is going into, so the
+  // same code draws on a laptop and in a phone-wide window.
+  function frame(host, height, margin) {
+    host.innerHTML = "";
+    const width = Math.max(260, Math.floor(host.getBoundingClientRect().width) || 640);
+    const svg = d3.select(host).append("svg")
+      .attr("width", width).attr("height", height)
+      .attr("viewBox", `0 0 ${width} ${height}`);
+    const plot = svg.append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+    return { svg, plot, width, height,
+      w: Math.max(10, width - margin.left - margin.right),
+      h: Math.max(10, height - margin.top - margin.bottom) };
+  }
+
+  function xAxis(f, scale, format, ticks) {
+    const axis = d3.axisBottom(scale).tickSizeOuter(0);
+    if (format) axis.tickFormat(format);
+    if (ticks) axis.ticks(ticks);
+    f.plot.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h})`)
+      .call(axis);
+  }
+
+  function yAxis(f, scale, format, ticks) {
+    const axis = d3.axisLeft(scale).tickSizeOuter(0).ticks(ticks || 5);
+    if (format) axis.tickFormat(format);
+    f.plot.append("g").attr("class", "axis").call(axis);
+    f.plot.append("g").attr("class", "grid").selectAll("line")
+      .data(scale.ticks(ticks || 5)).join("line")
+      .attr("x1", 0).attr("x2", f.w).attr("y1", (d) => scale(d)).attr("y2", (d) => scale(d));
+  }
+
+  function axisTitle(f, text, where) {
+    f.plot.append("text").attr("class", "axis-title")
+      .attr("x", where === "y" ? 0 : f.w).attr("y", where === "y" ? -8 : f.h + 30)
+      .attr("text-anchor", where === "y" ? "start" : "end").text(text);
+  }
+
+  // Days on the axis are a band, so a bar and the point above it share one
+  // position, and a day with nothing in it is still a day.
+  function dayScale(days, width) {
+    return d3.scaleBand().domain(days).range([0, width]).padding(0.22);
+  }
+  const bandMid = (scale) => (day) => scale(day) + scale.bandwidth() / 2;
+  // A date axis with more days than labels: every nth of them.
+  function dayTicks(f, scale) {
+    const every = Math.max(1, Math.ceil(scale.domain().length / 8));
+    const axis = d3.axisBottom(scale).tickSizeOuter(0)
+      .tickValues(scale.domain().filter((d, i) => i % every === 0))
+      .tickFormat((d) => d.slice(5));
+    f.plot.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h})`)
+      .call(axis);
+  }
+
+  const tip = $("tip");
+  function showTip(event, html) {
+    tip.hidden = false;
+    tip.innerHTML = html;
+    const box = tip.getBoundingClientRect();
+    tip.style.left = Math.min(window.innerWidth - box.width - 8, event.clientX + 14) + "px";
+    tip.style.top = Math.min(window.innerHeight - box.height - 8, event.clientY + 14) + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+  // Every mark gets the same three listeners: a tooltip is the legend that
+  // does not take room away from the data.
+  function hoverable(selection, html) {
+    selection
+      .on("mouseenter", (event, d) => showTip(event, html(d)))
+      .on("mousemove", (event, d) => showTip(event, html(d)))
+      .on("mouseleave", hideTip);
+  }
+
+  const panel = (id, title, note) => `<div class="card">
+    <div class="chart-head"><h3>${esc(title)}</h3><span class="dim n">${esc(note)}</span></div>
+    <div class="plot" id="${id}"></div></div>`;
+
+  // A key under a chart. It labels; it never filters — a legend that hides
+  // data is a way of not seeing the thing you came to look at.
+  const keyOf = (pairs) => `<div class="key">` + pairs.map(([name, colour]) =>
+    `<span><i style="background:${colour}"></i>${esc(name)}</span>`).join("") + `</div>`;
+
+  const nothing = (host, why) => {
+    host.innerHTML = `<p class="empty">${esc(why)}</p>`;
+  };
+
+  // ---- what the charts are drawn over -------------------------------------------
+
+  // chartTasks is the window the charts are drawn over: the dates the server
+  // was asked for, then the filters this page applies on top. A task with a
+  // trial's label is a trial; the default is the official tasks alone,
+  // because a night of ablation runs would otherwise be the whole picture.
+  function chartTasks() {
+    return data.tasks.filter((task) => {
+      const isTrial = !!(task.label || "").trim();
+      if (filters.trials === "out" && isTrial) return false;
+      if (filters.trials === "only" && !isTrial) return false;
+      if (filters.status && task.status !== filters.status) return false;
+      const browsed = (task.stepsByKind && task.stepsByKind.browser > 0) ||
+        (task.actions || 0) > 0;
+      if (filters.browser === "yes" && !browsed) return false;
+      if (filters.browser === "no" && browsed) return false;
+      if (search && !(matches(task.goal) || matches(task.id) || matches(task.label))) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  // byDay is the window as days, oldest first, with the tasks that were
+  // created on each.
+  function byDay(tasks) {
+    const days = new Map();
+    for (const task of tasks) {
+      const on = day(task.createdAt);
+      if (!on) continue;
+      if (!days.has(on)) days.set(on, []);
+      days.get(on).push(task);
+    }
+    return [...days.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([on, of]) => ({ day: on, tasks: of }));
+  }
+
+  // commitDays is the day each build first shows up, which is where a tick
+  // goes on a trend: a line that moves on the day the build changed is the
+  // reading the trend exists for.
+  function commitDays(tasks) {
+    const first = new Map();
+    const ordered = tasks.slice()
+      .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    for (const task of ordered) {
+      if (task.commit && !first.has(task.commit)) first.set(task.commit, day(task.createdAt));
+    }
+    const byDayOf = new Map();
+    for (const [commit, on] of first) {
+      if (!byDayOf.has(on)) byDayOf.set(on, []);
+      byDayOf.get(on).push(commit);
+    }
+    return byDayOf;
+  }
+
+  // commitTicks draws them: a hairline at the day, and the build named at the
+  // foot of it where there is room.
+  function commitTicks(f, scale, marks) {
+    const at = bandMid(scale);
+    const ticks = f.plot.append("g");
+    for (const [on, commits] of marks) {
+      if (!scale.domain().includes(on)) continue;
+      ticks.append("line").attr("class", "tick-commit")
+        .attr("x1", at(on)).attr("x2", at(on)).attr("y1", 0).attr("y2", f.h);
+      const mark = ticks.append("circle").attr("class", "mark")
+        .attr("cx", at(on)).attr("cy", 0).attr("r", 4).attr("fill", NEUTRAL);
+      hoverable(mark, () => `<b>${esc(on)}</b><br>first built at ` +
+        commits.map(esc).join(", "));
+    }
+  }
+
+  // ---- 2. spread ----------------------------------------------------------------
+
+  function paintSpread() {
+    const measure = measureOf(filters.measure);
+    const tasks = chartTasks();
+    const values = sortedOf(tasks.map(measure.value));
+    const note = tasks.length
+      ? `n = ${tasks.length} · mean ${measure.say(mean(values))} · ` +
+        `p50 ${measure.say(pct(values, 0.5))} · p90 ${measure.say(pct(values, 0.9))} · ` +
+        `p99 ${measure.say(pct(values, 0.99))}`
+      : "n = 0";
+    $("view").innerHTML =
+      panel("spread-hist", `How ${measure.name} is spread`, note) +
+      panel("spread-strip", `Every task, one dot`, `n = ${tasks.length} · click one`);
+    drawHistogram($("spread-hist"), tasks, measure);
+    drawStrip($("spread-strip"), tasks, measure);
+  }
+
+  function drawHistogram(host, tasks, measure) {
+    if (!tasks.length) return nothing(host, "No tasks in this window.");
+    const values = sortedOf(tasks.map(measure.value));
+    const f = frame(host, 272, { top: 30, right: 16, bottom: 44, left: 52 });
+    const top = Math.max(d3.max(values) || 0, 1);
+    const x = d3.scaleLinear().domain([0, top]).nice().range([0, f.w]);
+    const bins = d3.bin().domain(x.domain())
+      .thresholds(Math.min(24, Math.max(6, Math.ceil(Math.sqrt(values.length)))))(values);
+    const y = d3.scaleLinear().domain([0, d3.max(bins, (b) => b.length) || 1]).nice()
+      .range([f.h, 0]);
+
+    yAxis(f, y, (n) => (Number.isInteger(n) ? n : ""), 4);
+    xAxis(f, x, measure.tick, 6);
+    axisTitle(f, measure.unit ? `${measure.name} (${measure.unit})` : measure.name);
+    axisTitle(f, "tasks", "y");
+
+    const bars = f.plot.append("g").selectAll("rect").data(bins).join("rect")
+      .attr("x", (b) => x(b.x0) + 1)
+      .attr("width", (b) => Math.max(1, x(b.x1) - x(b.x0) - 2))
+      .attr("y", (b) => y(b.length))
+      .attr("height", (b) => f.h - y(b.length))
+      .attr("rx", 3).attr("fill", HUES[0]);
+    hoverable(bars, (b) => `<b>${plural(b.length, "task")}</b><br>` +
+      `${esc(measure.say(b.x0))} – ${esc(measure.say(b.x1))}`);
+
+    // The three readings, drawn on the same axis and labelled: a percentile
+    // with no number beside it is a line. Two that fall on the same value
+    // would write over each other, so a label that lands too near the last
+    // one drops to the row below it.
+    const rules = [["p50", 0.5], ["p90", 0.9], ["p99", 0.99]];
+    let lastAt = -Infinity, row = 0;
+    for (const [name, p] of rules) {
+      const at = x(pct(values, p));
+      f.plot.append("line").attr("class", "rule")
+        .attr("x1", at).attr("x2", at).attr("y1", 0).attr("y2", f.h);
+      row = (at - lastAt) < 56 ? row + 1 : 0;
+      lastAt = at;
+      f.plot.append("text").attr("class", "rule-label")
+        .attr("x", at).attr("y", -22 + row * 11).attr("text-anchor", "middle")
+        .text(`${name} ${measure.say(pct(values, p))}`);
+    }
+  }
+
+  // The same window as dots: one task, one dot, so a distribution of eleven
+  // runs is eleven readings rather than a shape.
+  function drawStrip(host, tasks, measure) {
+    if (!tasks.length) return nothing(host, "No tasks in this window.");
+    const values = sortedOf(tasks.map(measure.value));
+    const f = frame(host, 132, { top: 16, right: 16, bottom: 44, left: 52 });
+    const x = d3.scaleLinear().domain([0, Math.max(d3.max(values) || 0, 1)]).nice()
+      .range([0, f.w]);
+    xAxis(f, x, measure.tick, 6);
+    axisTitle(f, measure.unit ? `${measure.name} (${measure.unit})` : measure.name);
+
+    const mid = f.h / 2;
+    const spread = Math.min(28, f.h / 2 - 6);
+    const dots = f.plot.append("g").selectAll("circle").data(tasks).join("circle")
+      .attr("class", "mark")
+      .attr("cx", (t) => x(measure.value(t)))
+      // A deterministic scatter off the id, so the same task sits in the same
+      // place every time the chart is drawn.
+      .attr("cy", (t, i) => mid + ((hashOf(t.id) % 100) / 100 - 0.5) * 2 * spread)
+      .attr("r", 5)
+      .attr("fill", (t) => closedClean(t) ? HUES[1] : NEUTRAL)
+      .style("cursor", "pointer")
+      .on("click", (event, t) => openDetail(t.id));
+    hoverable(dots, (t) => `<b>${esc(t.id)}</b> ${esc(statusLine(t))}<br>` +
+      `${esc(measure.name)} ${esc(measure.say(measure.value(t)))}<br>` +
+      `<span class="dim">${esc(clip(t.goal, 90))}</span>`);
+
+    f.plot.append("line").attr("class", "rule")
+      .attr("x1", x(pct(values, 0.5))).attr("x2", x(pct(values, 0.5)))
+      .attr("y1", 0).attr("y2", f.h);
+    f.plot.append("text").attr("class", "rule-label")
+      .attr("x", x(pct(values, 0.5))).attr("y", -4).attr("text-anchor", "middle")
+      .text("p50 " + measure.say(pct(values, 0.5)));
+    host.insertAdjacentHTML("beforeend",
+      keyOf([["closed, not stalled", HUES[1]], ["everything else", NEUTRAL]]));
+  }
+
+  // hashOf is a stable small number off a string: the dot strip's scatter has
+  // to be the same on every redraw or the chart moves under the cursor.
+  function hashOf(text) {
+    let hash = 0;
+    for (const character of String(text)) hash = (hash * 31 + character.charCodeAt(0)) % 100003;
+    return hash;
+  }
+
+  function openDetail(id) {
+    openTask = id;
+    switchTo("tasks");
+  }
+
+  // ---- 3. trends ----------------------------------------------------------------
+
+  function paintTrends() {
+    const measure = measureOf(filters.measure);
+    const tasks = chartTasks();
+    const days = byDay(tasks);
+    $("view").innerHTML =
+      panel("trend-measure", `${measure.name} per day — p50 and p90`,
+        `n = ${tasks.length} over ${plural(days.length, "day")}`) +
+      panel("trend-count", "Tasks per day", `n = ${tasks.length}`) +
+      `<div class="card"><div class="chart-head">
+        <h3>Where the wall went, per day</h3>
+        <span class="dim n">n = ${tasks.length}</span>
+        <span style="flex:1"></span>
+        <button id="wall-share" class="${wallAs === "share" ? "on" : ""}">shares</button>
+        <button id="wall-abs" class="${wallAs === "share" ? "" : "on"}">minutes</button>
+      </div><div class="plot" id="trend-wall"></div></div>` +
+      panel("trend-found", "How presses found their control",
+        `n = ${tasks.length}`) +
+      panel("trend-missed", "Presses that missed", `n = ${tasks.length}`);
+
+    drawMeasureTrend($("trend-measure"), days, tasks, measure);
+    drawCountBars($("trend-count"), days);
+    drawWallTrend($("trend-wall"), days);
+    drawFoundTrend($("trend-found"), days);
+    drawMissedTrend($("trend-missed"), days);
+    $("wall-share").addEventListener("click", () => { wallAs = "share"; paintTrends(); });
+    $("wall-abs").addEventListener("click", () => { wallAs = "minutes"; paintTrends(); });
+  }
+
+  function drawMeasureTrend(host, days, tasks, measure) {
+    if (!days.length) return nothing(host, "No tasks in this window.");
+    const rows = days.map((d) => {
+      const values = sortedOf(d.tasks.map(measure.value));
+      return { day: d.day, tasks: d.tasks, p50: pct(values, 0.5), p90: pct(values, 0.9) };
+    });
+    const f = frame(host, 250, { top: 18, right: 16, bottom: 44, left: 56 });
+    const x = dayScale(rows.map((r) => r.day), f.w);
+    const at = bandMid(x);
+    const y = d3.scaleLinear()
+      .domain([0, Math.max(d3.max(rows, (r) => r.p90) || 0, 1)]).nice().range([f.h, 0]);
+    yAxis(f, y, measure.tick, 4);
+    dayTicks(f, x);
+    axisTitle(f, measure.unit ? `${measure.name} (${measure.unit})` : measure.name, "y");
+    commitTicks(f, x, commitDays(tasks));
+
+    for (const [key, colour, soft] of [["p90", HUES[6], true], ["p50", HUES[0], false]]) {
+      f.plot.append("path").datum(rows)
+        .attr("class", "series" + (soft ? " soft" : ""))
+        .attr("stroke", colour)
+        .attr("d", d3.line().x((r) => at(r.day)).y((r) => y(r[key])));
+      const points = f.plot.append("g").selectAll("circle").data(rows).join("circle")
+        .attr("class", "point").attr("r", 4.5)
+        .attr("cx", (r) => at(r.day)).attr("cy", (r) => y(r[key])).attr("fill", colour);
+      hoverable(points, (r) => tasksOfDay(r, measure, key));
+      // The last point is labelled, so the two lines are told apart without
+      // looking anything up. The two labels are held apart whatever the two
+      // readings do, because a day on which p50 and p90 agree is exactly the
+      // day the labels would land on each other.
+      const last = rows[rows.length - 1];
+      f.plot.append("text").attr("class", "direct").attr("fill", colour)
+        .attr("x", at(last.day) + 7).attr("y", y(last[key]) + (soft ? -4 : 12))
+        .text(key);
+    }
+    host.insertAdjacentHTML("beforeend",
+      keyOf([["p50", HUES[0]], ["p90", HUES[6]], ["a new build", NEUTRAL]]));
+  }
+
+  // What is in one point: the tasks it is the middle of, with the value each
+  // contributed.
+  function tasksOfDay(row, measure, which) {
+    const listed = row.tasks.slice()
+      .sort((a, b) => measure.value(b) - measure.value(a)).slice(0, 8)
+      .map((t) => `<br>${esc(t.id)} · ${esc(measure.say(measure.value(t)))} · ` +
+        `<span class="dim">${esc(clip(t.goal, 54))}</span>`).join("");
+    const more = row.tasks.length > 8 ? `<br><span class="dim">and ${row.tasks.length - 8}
+      more</span>` : "";
+    return `<b>${esc(row.day)}</b> — ${which} ${esc(measure.say(row[which]))} over ` +
+      `${plural(row.tasks.length, "task")}${listed}${more}`;
+  }
+
+  function drawCountBars(host, days) {
+    if (!days.length) return nothing(host, "No tasks in this window.");
+    const f = frame(host, 132, { top: 10, right: 16, bottom: 40, left: 56 });
+    const x = dayScale(days.map((d) => d.day), f.w);
+    const y = d3.scaleLinear().domain([0, d3.max(days, (d) => d.tasks.length) || 1]).nice()
+      .range([f.h, 0]);
+    yAxis(f, y, (n) => (Number.isInteger(n) ? n : ""), 3);
+    dayTicks(f, x);
+    axisTitle(f, "tasks", "y");
+    const bars = f.plot.append("g").selectAll("rect").data(days).join("rect")
+      .attr("x", (d) => x(d.day)).attr("width", x.bandwidth())
+      .attr("y", (d) => y(d.tasks.length))
+      .attr("height", (d) => f.h - y(d.tasks.length))
+      .attr("rx", 3).attr("fill", NEUTRAL);
+    hoverable(bars, (d) => `<b>${esc(d.day)}</b><br>${plural(d.tasks.length, "task")}`);
+  }
+
+  function drawWallTrend(host, days) {
+    if (!days.length) return nothing(host, "No tasks in this window.");
+    const rows = days.map((d) => {
+      const row = { day: d.day, total: 0 };
+      for (const [name] of PARTS) {
+        row[name] = d.tasks.reduce((sum, t) => sum + ((t.wallSplit || {})[name] || 0), 0);
+        row.total += row[name];
+      }
+      return row;
+    });
+    const shares = wallAs === "share";
+    const f = frame(host, 250, { top: 12, right: 16, bottom: 44, left: 56 });
+    const x = dayScale(rows.map((r) => r.day), f.w);
+    const names = PARTS.map(([name]) => name);
+    const stack = d3.stack().keys(names)
+      .value((row, key) => shares ? (row.total ? row[key] / row.total : 0) : row[key] / 60000);
+    const stacked = stack(rows);
+    const top = d3.max(stacked[stacked.length - 1], (s) => s[1]) || 1;
+    const y = d3.scaleLinear().domain([0, shares ? 1 : top]).nice().range([f.h, 0]);
+    yAxis(f, y, shares ? percent : (n) => n + "m", 4);
+    dayTicks(f, x);
+    axisTitle(f, shares ? "share of the wall" : "minutes", "y");
+
+    for (const layer of stacked) {
+      const colour = PART_COLOUR.get(layer.key);
+      const bars = f.plot.append("g").selectAll("rect").data(layer).join("rect")
+        .attr("x", (s) => x(s.data.day)).attr("width", x.bandwidth())
+        .attr("y", (s) => y(s[1]))
+        // Two pixels of the surface between segments: a stack you can see the
+        // joins in is a stack you can read.
+        .attr("height", (s) => Math.max(0, y(s[0]) - y(s[1]) - 2))
+        .attr("fill", colour);
+      hoverable(bars, (s) => `<b>${esc(s.data.day)}</b> · ${esc(layer.key)}<br>` +
+        `${esc(wall(s.data[layer.key]))} of ${esc(wall(s.data.total))} ` +
+        `(${esc(percent(s.data.total ? s.data[layer.key] / s.data.total : 0))})`);
+    }
+    host.insertAdjacentHTML("beforeend", keyOf(PARTS.slice().reverse()));
+  }
+
+  function drawFoundTrend(host, days) {
+    const kinds = FOUND_SLOTS;
+    const rows = days.map((d) => {
+      const row = { day: d.day, total: 0, raw: {} };
+      for (const kind of kinds) row[kind] = 0;
+      for (const task of d.tasks) {
+        for (const [name, count] of Object.entries(task.foundBy || {})) {
+          row[foundKind(name)] += count;
+          row.raw[name] = (row.raw[name] || 0) + count;
+          row.total += count;
+        }
+      }
+      return row;
+    }).filter((row) => row.total > 0);
+    if (!rows.length) return nothing(host, "Nothing was pressed in this window.");
+
+    const f = frame(host, 220, { top: 12, right: 16, bottom: 44, left: 56 });
+    const x = d3.scalePoint().domain(rows.map((r) => r.day)).range([0, f.w]).padding(0.5);
+    const stack = d3.stack().keys(kinds)
+      .value((row, key) => row.total ? row[key] / row.total : 0);
+    const stacked = stack(rows);
+    const y = d3.scaleLinear().domain([0, 1]).range([f.h, 0]);
+    yAxis(f, y, percent, 4);
+    const every = Math.max(1, Math.ceil(rows.length / 8));
+    f.plot.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h})`)
+      .call(d3.axisBottom(x).tickSizeOuter(0)
+        .tickValues(x.domain().filter((d, i) => i % every === 0))
+        .tickFormat((d) => d.slice(5)));
+    axisTitle(f, "share of the presses", "y");
+
+    const area = d3.area().x((s) => x(s.data.day)).y0((s) => y(s[0])).y1((s) => y(s[1]));
+    for (const layer of stacked) {
+      const colour = layer.key === "other" ? NEUTRAL : foundColour(layer.key);
+      const shape = f.plot.append("path").datum(layer)
+        .attr("fill", colour).attr("stroke", "var(--card)").attr("stroke-width", 1)
+        .attr("d", area);
+      // The neutral says what is in it: the ways of finding a control that
+      // are not one of the seven, named rather than hidden.
+      const inOther = layer.key !== "other" ? "" : "<br><span class=\"dim\">" +
+        (byCount(rows.reduce((all, r) => {
+          for (const [name, n] of Object.entries(r.raw)) {
+            if (foundKind(name) === "other") all[name] = (all[name] || 0) + n;
+          }
+          return all;
+        }, {})) || "nothing") + "</span>";
+      hoverable(shape, () => `<b>${esc(layer.key)}</b>` + inOther + "<br>" + rows.map((r) =>
+        `${esc(r.day)} ${esc(percent(r.total ? r[layer.key] / r.total : 0))} ` +
+        `(${r[layer.key]})`).slice(-6).join("<br>"));
+    }
+    host.insertAdjacentHTML("beforeend", keyOf(kinds.map((kind) =>
+      [kind, kind === "other" ? NEUTRAL : foundColour(kind)])));
+  }
+
+  function drawMissedTrend(host, days) {
+    if (!days.length) return nothing(host, "No tasks in this window.");
+    const rows = days.map((d) => ({
+      day: d.day,
+      unresolved: d.tasks.reduce((sum, t) => sum + (t.unresolvedPresses || 0), 0),
+      reidentified: d.tasks.reduce((sum, t) => sum + (t.reidentified || 0), 0),
+    }));
+    const f = frame(host, 180, { top: 12, right: 16, bottom: 44, left: 56 });
+    const x = dayScale(rows.map((r) => r.day), f.w);
+    const at = bandMid(x);
+    const top = d3.max(rows, (r) => Math.max(r.unresolved, r.reidentified)) || 1;
+    const y = d3.scaleLinear().domain([0, top]).nice().range([f.h, 0]);
+    yAxis(f, y, (n) => (Number.isInteger(n) ? n : ""), 4);
+    dayTicks(f, x);
+    axisTitle(f, "presses", "y");
+
+    const lines = [["unresolved", HUES[6]], ["reidentified", HUES[4]]];
+    for (const [key, colour] of lines) {
+      f.plot.append("path").datum(rows).attr("class", "series").attr("stroke", colour)
+        .attr("d", d3.line().x((r) => at(r.day)).y((r) => y(r[key])));
+      const points = f.plot.append("g").selectAll("circle").data(rows).join("circle")
+        .attr("class", "point").attr("r", 4.5)
+        .attr("cx", (r) => at(r.day)).attr("cy", (r) => y(r[key])).attr("fill", colour);
+      hoverable(points, (r) => `<b>${esc(r.day)}</b><br>unresolved ${r.unresolved} · ` +
+        `re-identified ${r.reidentified}`);
+    }
+    host.insertAdjacentHTML("beforeend", keyOf(lines));
+  }
+
+  // ---- 4. the do-overs ----------------------------------------------------------
+
+  function paintWaste() {
+    const tasks = chartTasks();
+    const days = byDay(tasks);
+    const totals = {};
+    for (const kind of WASTE_KINDS) {
+      totals[kind.name] = tasks.reduce((sum, t) => sum + (kind.of(wasteOf(t)) || 0), 0);
+    }
+    const spent = tasks.reduce((sum, t) => sum + (wasteOf(t).wasteCalls || 0), 0);
+    const said = Object.entries(totals).filter(([, n]) => n > 0)
+      .map(([name, n]) => `${name} ${n}`).join(" · ") || "nothing was done twice";
+
+    $("view").innerHTML =
+      panel("waste-rate", "Do-overs over time — p50 and p90",
+        `n = ${tasks.length} over ${plural(days.length, "day")}`) +
+      panel("waste-stack", "What the do-overs were, per day",
+        `n = ${tasks.length} · ${spent} calls`) +
+      `<p class="totals">${esc(said)}</p>`;
+    drawWasteRates($("waste-rate"), days);
+    drawWasteStack($("waste-stack"), days);
+  }
+
+  function drawWasteRates(host, days) {
+    if (!days.length) return nothing(host, "No tasks in this window.");
+    // Both readings are shares of something, so both belong on the one axis:
+    // a chart with two scales on it is two charts pretending to be one.
+    const rows = days.map((d) => {
+      const wasted = sortedOf(d.tasks.map((t) => wasteOf(t).wasteCallShare || 0));
+      const handed = d.tasks.filter((t) => (t.actions || 0) > 0);
+      const tries = sortedOf(handed.map((t) => wasteOf(t).firstTryRate || 0));
+      return {
+        day: d.day, tasks: d.tasks, hands: handed.length,
+        wasteP50: pct(wasted, 0.5), wasteP90: pct(wasted, 0.9),
+        tryP50: tries.length ? pct(tries, 0.5) : null,
+        tryP90: tries.length ? pct(tries, 0.9) : null,
+      };
+    });
+    const f = frame(host, 250, { top: 18, right: 16, bottom: 44, left: 56 });
+    const x = dayScale(rows.map((r) => r.day), f.w);
+    const at = bandMid(x);
+    const y = d3.scaleLinear().domain([0, 1]).range([f.h, 0]);
+    yAxis(f, y, percent, 5);
+    dayTicks(f, x);
+    axisTitle(f, "share", "y");
+
+    const series = [
+      ["wasteP50", "waste p50", HUES[6], false],
+      ["wasteP90", "waste p90", HUES[6], true],
+      ["tryP50", "first-try p50", HUES[1], false],
+      ["tryP90", "first-try p90", HUES[1], true],
+    ];
+    for (const [key, name, colour, soft] of series) {
+      const known = rows.filter((r) => r[key] !== null);
+      if (!known.length) continue;
+      f.plot.append("path").datum(known)
+        .attr("class", "series" + (soft ? " soft" : "")).attr("stroke", colour)
+        .attr("d", d3.line().x((r) => at(r.day)).y((r) => y(r[key])));
+      const points = f.plot.append("g").selectAll("circle").data(known).join("circle")
+        .attr("class", "point").attr("r", 4.5)
+        .attr("cx", (r) => at(r.day)).attr("cy", (r) => y(r[key])).attr("fill", colour);
+      hoverable(points, (r) => `<b>${esc(r.day)}</b> — ${plural(r.tasks.length, "task")}` +
+        `<br>waste of calls p50 ${esc(percent(r.wasteP50))} · p90 ${esc(percent(r.wasteP90))}` +
+        (r.tryP50 === null ? "<br><span class='dim'>no hands</span>"
+          : `<br>acted first time p50 ${esc(percent(r.tryP50))} · ` +
+            `p90 ${esc(percent(r.tryP90))} over ${plural(r.hands, "task")} with hands`));
+      const last = known[known.length - 1];
+      f.plot.append("text").attr("class", "direct").attr("fill", colour)
+        .attr("x", at(last.day) + 7).attr("y", y(last[key]) + (soft ? -4 : 12))
+        .text(soft ? "p90" : "p50");
+    }
+    host.insertAdjacentHTML("beforeend", keyOf([
+      ["share of calls wasted", HUES[6]], ["hands that acted first time", HUES[1]],
+    ]));
+  }
+
+  function drawWasteStack(host, days) {
+    const rows = days.map((d) => {
+      const row = { day: d.day, total: 0 };
+      for (const kind of WASTE_KINDS) {
+        row[kind.name] = d.tasks.reduce((sum, t) => sum + (kind.of(wasteOf(t)) || 0), 0);
+        row.total += row[kind.name];
+      }
+      return row;
+    });
+    if (!rows.some((r) => r.total > 0)) {
+      return nothing(host, "Nothing was done twice in this window.");
+    }
+    const f = frame(host, 250, { top: 12, right: 16, bottom: 44, left: 56 });
+    const x = dayScale(rows.map((r) => r.day), f.w);
+    const names = WASTE_KINDS.map((k) => k.name);
+    const stacked = d3.stack().keys(names)(rows);
+    const y = d3.scaleLinear()
+      .domain([0, d3.max(rows, (r) => r.total) || 1]).nice().range([f.h, 0]);
+    yAxis(f, y, (n) => (Number.isInteger(n) ? n : ""), 4);
+    dayTicks(f, x);
+    axisTitle(f, "do-overs", "y");
+
+    for (const layer of stacked) {
+      const bars = f.plot.append("g").selectAll("rect").data(layer).join("rect")
+        .attr("x", (s) => x(s.data.day)).attr("width", x.bandwidth())
+        .attr("y", (s) => y(s[1]))
+        .attr("height", (s) => Math.max(0, y(s[0]) - y(s[1]) - 2))
+        .attr("fill", wasteColour(layer.key));
+      hoverable(bars, (s) => `<b>${esc(s.data.day)}</b> · ${esc(layer.key)}<br>` +
+        `${s.data[layer.key]} of ${s.data.total}`);
+    }
+    host.insertAdjacentHTML("beforeend",
+      keyOf(names.map((name) => [name, wasteColour(name)])));
+  }
+
+  // ---- 5. what was used ---------------------------------------------------------
+
+  // What the agent reached for, over the same window everything else is drawn
+  // over: the tools the model called, the hands it laid on pages, the accounts
+  // it read out of the vault — and the words it typed one keystroke at a time,
+  // which is the fault this view was built to make visible. A worker that
+  // spells `j`, `a`, `n` into a box has made three calls, taken three
+  // screenshots and written one word, and a count of key presses says none of
+  // that.
+
+  // browser_press_key is the driver's own single-key call, beside the worker's
+  // `press`. Both put one key on a page, so both are in the denominator the
+  // spellings are read against.
+  const PRESS_KEY = "browser_press_key";
+  const pressesOf = (task) =>
+    (task.keyPresses || 0) + ((task.browserTools || {})[PRESS_KEY] || 0);
+
+  // tally is one of the rollup's count maps summed over the window, kept with
+  // the tasks that contributed to it: a bar with no tasks behind it is a
+  // number nobody can go and look at.
+  function tally(tasks, of) {
+    const totals = new Map();
+    for (const task of tasks) {
+      for (const [name, n] of Object.entries(of(task) || {})) {
+        if (!totals.has(name)) totals.set(name, { name, count: 0, tasks: [] });
+        const row = totals.get(name);
+        row.count += n;
+        row.tasks.push({ id: task.id, goal: task.goal, n });
+      }
+    }
+    return [...totals.values()]
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }
+
+  const sumOf = (rows) => rows.reduce((sum, r) => sum + r.count, 0);
+
+  // What is behind one bar: the tasks that used the thing, the heaviest first.
+  const topTasks = (row) => row.tasks.slice().sort((a, b) => b.n - a.n).slice(0, 6)
+    .map((t) => `<br>${esc(t.id)} · ${t.n} · <span class="dim">${esc(clip(t.goal, 46))}
+      </span>`).join("") +
+    (row.tasks.length > 6
+      ? `<br><span class="dim">and ${row.tasks.length - 6} more</span>` : "");
+
+  function paintUses() {
+    const tasks = chartTasks();
+    const tools = tally(tasks, (t) => t.tools);
+    const hands = tally(tasks, (t) => t.browserTools);
+    const credentials = tally(tasks, (t) => t.credentials);
+    const days = byDay(tasks);
+    const runs = spelledRuns(tasks);
+
+    const single = tasks.reduce((sum, t) => sum + (t.singleKeyPresses || 0), 0);
+    const presses = tasks.reduce((sum, t) => sum + pressesOf(t), 0);
+    const spelledNote = presses
+      ? `${plural(runs.length, "run")} · ${single} of ${plural(presses, "key")} sent to a ` +
+        `page were one character (${percent(single / presses)})`
+      : `${plural(runs.length, "run")} · no keys were sent to a page in this window`;
+
+    // What earlier work on a site told these runs, in one line: a hint is
+    // handed to a worker with the page it is about, and the number to read it
+    // against is the same window with the hints switched off.
+    const hinted = tasks.reduce((sum, t) => sum + ((t.recipes && t.recipes.hinted) || 0), 0);
+    const toldTasks = tasks.filter((t) => t.recipes && t.recipes.hinted > 0).length;
+
+    $("view").innerHTML =
+      `<p class="dim small">recipes — ${plural(hinted, "hint")} handed to ` +
+        `${plural(toldTasks, "task")} of ${plural(tasks.length, "task")}</p>` +
+      `<div class="small">
+        ${panel("uses-tools", "Tools the model called",
+          `n = ${sumOf(tools)} calls · ${plural(tools.length, "tool")}`)}
+        ${panel("uses-hands", "Hands laid on a page",
+          `n = ${sumOf(hands)} calls · ${plural(hands.length, "action")}`)}
+      </div>` +
+      panel("uses-credentials", "Credentials read",
+        `n = ${sumOf(credentials)} reads · ` +
+        `${plural(credentials.length, "integration")}`) +
+      credentialsTable(tasks, credentials) +
+      panel("uses-tools-day", "Tools per day",
+        `n = ${sumOf(tools)} calls over ${plural(days.length, "day")}`) +
+      panel("uses-credentials-day", "Credentials per day",
+        `n = ${sumOf(credentials)} reads over ${plural(days.length, "day")}`) +
+      `<div class="card">
+        <div class="chart-head"><h3>Spelled one key at a time</h3>
+          <span class="dim n">${esc(spelledNote)}</span></div>
+        ${spelledTable(runs)}
+      </div>`;
+
+    drawUseBars($("uses-tools"), tools, HUES[0], "calls");
+    drawUseBars($("uses-hands"), hands, HUES[2], "calls");
+    drawUseBars($("uses-credentials"), credentials, HUES[4], "reads");
+    drawUseTrend($("uses-tools-day"), days, (t) => t.tools, "tool was called", "calls");
+    drawUseTrend($("uses-credentials-day"), days, (t) => t.credentials,
+      "credential was read", "reads");
+
+    for (const tr of $("view").querySelectorAll("tr.click")) {
+      tr.addEventListener("click", () => openDetail(tr.dataset.task));
+    }
+  }
+
+  // One count map as bars. They lie on their side because what is being read
+  // is the name beside the bar, and a name is a word: upright bars would put
+  // twelve tool names on their ends under the axis.
+  function drawUseBars(host, rows, colour, unit) {
+    if (!host) return;
+    if (!rows.length) return nothing(host, "Nothing was used in this window.");
+    const f = frame(host, 24 + rows.length * 21 + 40,
+      { top: 8, right: 18, bottom: 36, left: 132 });
+    const y = d3.scaleBand().domain(rows.map((r) => r.name)).range([0, f.h]).padding(0.22);
+    const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.count) || 1]).nice()
+      .range([0, f.w]);
+    f.plot.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h})`)
+      .call(d3.axisBottom(x).ticks(5).tickSizeOuter(0)
+        .tickFormat((n) => (Number.isInteger(n) ? n : "")));
+    f.plot.append("g").attr("class", "axis")
+      .call(d3.axisLeft(y).tickSizeOuter(0).tickFormat((d) => clip(d, 19)));
+    axisTitle(f, unit);
+
+    const bars = f.plot.append("g").selectAll("rect").data(rows).join("rect")
+      .attr("x", 0).attr("y", (r) => y(r.name)).attr("height", y.bandwidth())
+      .attr("width", (r) => Math.max(1, x(r.count)))
+      .attr("rx", 3).attr("fill", colour);
+    hoverable(bars, (r) => `<b>${esc(r.name)}</b> — ${plural(r.count, unit.slice(0, -1))}` +
+      ` over ${plural(r.tasks.length, "task")}` + topTasks(r));
+  }
+
+  // The same counts per day, stacked. Seven names get a hue and everything
+  // else is the neutral — named in its tooltip, because a category called
+  // "other" that will not say what is in it is a category nobody trusts.
+  function drawUseTrend(host, days, of, nothingSaid, unit) {
+    if (!host) return;
+    if (!days.length) return nothing(host, "No tasks in this window.");
+    const all = tally(days.flatMap((d) => d.tasks), of);
+    const top = all.slice(0, HUES.length).map((r) => r.name);
+    const rest = all.slice(HUES.length);
+    const names = top.concat(rest.length ? ["other"] : []);
+    const colour = ordinal(top);
+    const rows = days.map((d) => {
+      const row = { day: d.day, total: 0 };
+      for (const name of names) row[name] = 0;
+      for (const task of d.tasks) {
+        for (const [name, n] of Object.entries(of(task) || {})) {
+          row[top.includes(name) ? name : "other"] += n;
+          row.total += n;
+        }
+      }
+      return row;
+    });
+    if (!rows.some((r) => r.total > 0)) return nothing(host, `No ${nothingSaid}.`);
+
+    const f = frame(host, 240, { top: 12, right: 16, bottom: 44, left: 56 });
+    const x = dayScale(rows.map((r) => r.day), f.w);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).nice()
+      .range([f.h, 0]);
+    yAxis(f, y, (n) => (Number.isInteger(n) ? n : ""), 4);
+    dayTicks(f, x);
+    axisTitle(f, unit, "y");
+
+    const inOther = rest.length
+      ? `<br><span class="dim">${esc(rest.map((r) => r.name + " " + r.count).join(", "))}</span>`
+      : "";
+    for (const layer of d3.stack().keys(names)(rows)) {
+      const bars = f.plot.append("g").selectAll("rect").data(layer).join("rect")
+        .attr("x", (s) => x(s.data.day)).attr("width", x.bandwidth())
+        .attr("y", (s) => y(s[1]))
+        .attr("height", (s) => Math.max(0, y(s[0]) - y(s[1]) - 2))
+        .attr("fill", layer.key === "other" ? NEUTRAL : colour(layer.key));
+      hoverable(bars, (s) => `<b>${esc(s.data.day)}</b> · ${esc(layer.key)}<br>` +
+        `${s.data[layer.key]} of ${s.data.total}` +
+        (layer.key === "other" ? inOther : ""));
+    }
+    host.insertAdjacentHTML("beforeend", keyOf(names.map((name) =>
+      [name, name === "other" ? NEUTRAL : colour(name)])));
+  }
+
+  // Which account, how often, how lately, and what kind of step read it. The
+  // last two are the ones a person actually asks: an integration nothing has
+  // touched in a fortnight, and a credential a reader step is opening.
+  function credentialsTable(tasks, rows) {
+    const kinds = new Map(), last = new Map();
+    for (const task of tasks) {
+      for (const name of Object.keys(task.credentials || {})) {
+        if (String(task.createdAt) > (last.get(name) || "")) last.set(name, task.createdAt);
+      }
+      for (const [name, byKind] of Object.entries(task.credentialKinds || {})) {
+        if (!kinds.has(name)) kinds.set(name, {});
+        const into = kinds.get(name);
+        for (const [kind, n] of Object.entries(byKind)) into[kind] = (into[kind] || 0) + n;
+      }
+    }
+    const body = rows.map((r) => `<tr>
+      <td>${esc(r.name)}</td><td class="num">${r.count}</td>
+      <td class="num">${r.tasks.length}</td>
+      <td>${esc(when(last.get(r.name))) || "—"}</td>
+      <td class="dim">${esc(byCount(kinds.get(r.name))) || "—"}</td></tr>`).join("") ||
+      `<tr><td colspan="5" class="dim">No credential was read in this window.</td></tr>`;
+    return `<div class="card"><div class="scroll"><table><thead><tr>
+      <th>integration</th><th class="num">reads</th><th class="num">tasks</th>
+      <th>last used</th><th>read by</th>
+      </tr></thead><tbody>${body}</tbody></table></div></div>`;
+  }
+
+  // Every run of single-character presses in the window, longest first: the
+  // longest is the most calls spent writing one string.
+  function spelledRuns(tasks) {
+    const rows = [];
+    for (const task of tasks) {
+      for (const run of task.spelled || []) {
+        rows.push({ task: task.id, goal: task.goal, step: run.stepId || "",
+          site: run.site || "", text: run.text || "", keys: run.keys || 0 });
+      }
+    }
+    return rows.sort((a, b) => b.keys - a.keys || String(a.task).localeCompare(b.task));
+  }
+
+  function spelledTable(runs) {
+    const body = runs.map((r) => `<tr class="click" data-task="${esc(r.task)}">
+      <td class="mono">${esc(r.task)}</td><td class="mono">${esc(r.step) || "—"}</td>
+      <td>${esc(r.site) || "—"}</td>
+      <td class="wide mono">${esc(clip(r.text, 80))}</td>
+      <td class="num">${r.keys}</td>
+      <td class="wide dim">${esc(clip(r.goal, 70))}</td></tr>`).join("") ||
+      `<tr><td colspan="6" class="dim">Nothing was spelled a key at a time in this
+        window.</td></tr>`;
+    return `<div class="scroll"><table><thead><tr>
+      <th>task</th><th>step</th><th>site</th><th>text</th><th class="num">keys</th>
+      <th>goal</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  // ---- 6. the task, drawn -------------------------------------------------------
+
+  // The step timeline: the plan as it actually ran, one row a step, claimed
+  // to finished — which is the thing a wall on its own cannot say, because
+  // steps run beside each other.
+  function drawTimeline(host, task) {
+    if (!host) return;
+    const steps = (task.stepsDetail || []).filter((s) => s.claimedAt);
+    if (!steps.length) {
+      return nothing(host, "This task recorded no step timings.");
+    }
+    const stamps = [task.createdAt, task.closedAt]
+      .concat(steps.map((s) => s.claimedAt), steps.map((s) => s.finishedAt))
+      .filter(Boolean).map((at) => new Date(at)).filter((at) => !isNaN(at));
+    const from = d3.min(stamps), to = d3.max(stamps);
+    if (!from || !to) return nothing(host, "This task recorded no step timings.");
+
+    const rows = steps.slice().sort((a, b) => String(a.claimedAt).localeCompare(b.claimedAt));
+    const names = rows.map((s) => s.id);
+    const height = 34 + names.length * 22 + 34;
+    const f = frame(host, height, { top: 10, right: 16, bottom: 40, left: 92 });
+    const x = d3.scaleTime().domain([from, to === from ? new Date(+from + 1000) : to])
+      .range([0, f.w]);
+    const y = d3.scaleBand().domain(names).range([0, f.h]).padding(0.3);
+
+    f.plot.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h})`)
+      .call(d3.axisBottom(x).ticks(Math.min(6, Math.max(2, Math.floor(f.w / 90))))
+        .tickSizeOuter(0));
+    f.plot.append("g").attr("class", "axis").call(d3.axisLeft(y).tickSizeOuter(0));
+
+    const bars = f.plot.append("g").selectAll("rect").data(rows).join("rect")
+      .attr("x", (s) => x(new Date(s.claimedAt)))
+      .attr("width", (s) => {
+        const end = s.finishedAt ? new Date(s.finishedAt) : to;
+        return Math.max(2, x(end) - x(new Date(s.claimedAt)));
+      })
+      .attr("y", (s) => y(s.id)).attr("height", y.bandwidth()).attr("rx", 3)
+      .attr("fill", (s) => stepColour(s.kind));
+    hoverable(bars, (s) => `<b>${esc(s.id)}</b> ${esc(s.kind)} · ${esc(s.status)}<br>` +
+      `${esc(when(s.claimedAt))} → ${esc(when(s.finishedAt) || "still running")}<br>` +
+      `${esc(wall(s.wallMs))} · ${s.calls} calls · ${s.actions} actions<br>` +
+      `<span class="dim">${esc(clip(s.title, 70))}</span>`);
+
+    const kinds = [...new Set(steps.map((s) => s.kind))];
+    host.insertAdjacentHTML("beforeend", keyOf(
+      kinds.map((kind) => [kind, stepColour(kind)])));
+  }
+
+  // ---- 7. trials ----------------------------------------------------------------
+
+  // A trial's numbers are the rollup the record carries, which is the same
+  // count this page shows for the task itself. A record filed before the
+  // rollup existed still has the totals it always had.
+  const runCalls = (r) => r.metrics ? r.metrics.calls
+    : (r.usage?.modelCalls || 0) + (r.usage?.reviewCalls || 0);
+  const runActions = (r) => r.metrics ? r.metrics.actions : (r.usage?.actions || 0);
+  const runKeys = (r) => r.metrics ? r.metrics.keyPresses : 0;
+  const runUnresolved = (r) => r.metrics ? r.metrics.unresolvedPresses : 0;
+  const runFoundBy = (r) => (r.metrics && r.metrics.foundBy) || {};
+  const runWaste = (r) => (r.metrics && r.metrics.waste) || {};
+  const runChecks = (r) => [r.ledger?.passed || 0, r.ledger?.total || 0];
+  const runStalled = (r) => !!(r.metrics && r.metrics.stalledClosed);
+  const runStatus = (r) => runStalled(r) ? r.status + " (stalled)" : r.status;
+  const runClean = (r) => r.status === "closed" && !runStalled(r);
+  const fixtureOf = (r) => String(r.name || "").replace(/-r\d+$/, "");
+
+  function totalsOf(records) {
+    const out = { runs: 0, closed: 0, clean: 0, passed: 0, checks: 0, calls: 0, actions: 0,
+      keys: 0, unresolved: 0, wallMs: 0, foundBy: {}, waste: {} };
+    for (const record of records) {
+      out.runs++;
+      if (record.status === "closed") out.closed++;
+      if (runClean(record)) out.clean++;
+      const [passed, checks] = runChecks(record);
+      out.passed += passed; out.checks += checks;
+      out.calls += runCalls(record);
+      out.actions += runActions(record);
+      out.keys += runKeys(record);
+      out.unresolved += runUnresolved(record);
+      out.wallMs += record.wallMs || 0;
+      for (const [name, n] of Object.entries(runFoundBy(record))) {
+        out.foundBy[name] = (out.foundBy[name] || 0) + n;
+      }
+      for (const kind of WASTE_KINDS) {
+        out.waste[kind.name] = (out.waste[kind.name] || 0) + (kind.of(runWaste(record)) || 0);
+      }
+    }
+    return out;
+  }
+
+  // groupBy keeps the order the groups first appear in, which is the order
+  // the runs ran in.
+  function groupBy(records, key) {
+    const groups = new Map();
+    for (const record of records) {
+      const name = key(record) || "(unlabelled)";
+      if (!groups.has(name)) groups.set(name, []);
+      groups.get(name).push(record);
+    }
+    return [...groups.entries()].map(([name, rows]) =>
+      ({ name, records: rows, totals: totalsOf(rows) }));
+  }
+
+  function paintTrials() {
+    const records = (data.trials || []).filter((r) =>
+      matches(r.name) || matches(r.label) || matches(r.goal));
+    const groups = groupBy(records, (r) => r.label);
+    if (!groups.length) {
+      $("view").innerHTML = `<p class="dim">No trial records under this server's
+        data directory. <span class="mono">errata-agent trial --out data/trials</span>
+        files them; <span class="mono">errata-agent metrics --trials &lt;dir&gt;</span>
+        reads a directory somewhere else.</p>`;
+      return;
+    }
+    $("view").innerHTML = groups.map((group) => {
+      const t = group.totals;
+      const rows = group.records.map((r) => {
+        const [passed, checks] = runChecks(r);
+        return `<tr>
+          <td>${esc(r.name)}</td><td class="mono">${esc(r.taskId)}</td>
+          <td>${esc(runStatus(r))}</td>
+          <td class="num">${checks ? passed + "/" + checks : "—"}</td>
+          <td class="num">${runCalls(r)}</td><td class="num">${runActions(r)}</td>
+          <td class="num">${runKeys(r)}</td><td class="num">${runUnresolved(r)}</td>
+          <td class="num">${esc(wall(r.wallMs))}</td>
+          <td class="mono dim">${esc(r.ledger?.site || "")}</td>
+          <td class="wide dim">${esc(clip(r.goal, 70))}</td></tr>`;
+      }).join("");
+      return `<h2>${esc(group.name)}</h2>
+        <p class="totals">${t.runs} run(s) · ${t.closed} closed (${t.clean} clean) · ledger
+          ${t.passed}/${t.checks} · ${t.calls} calls · ${t.actions} actions ·
+          ${t.keys} keys · ${wall(t.wallMs)}</p>
+        <div class="scroll"><table><thead><tr>
+          <th>name</th><th>task</th><th>status</th><th class="num">ledger</th>
+          <th class="num">calls</th><th class="num">actions</th><th class="num">keys</th>
+          <th class="num">unres</th><th class="num">wall</th><th>site</th><th>goal</th>
+        </tr></thead><tbody>${rows}</tbody></table></div>`;
+    }).join("");
+  }
+
+  // ---- 8. compare ---------------------------------------------------------------
+
+  // What a fixture's panels are over. Each is one reading of one run, so a
+  // condition's bar is the middle of its runs and the dots are the runs.
+  const RUN_MEASURES = [
+    // A run either closed clean or it did not, so the bar is the share that
+    // did rather than a middle reading: the median of a yes-or-no is a yes or
+    // a no, which says nothing about how often.
+    { name: "closed clean", unit: "share of runs", of: (r) => runClean(r) ? 1 : 0,
+      say: percent, tick: percent, to: 1, bar: "mean" },
+    { name: "ledger", unit: "share passed", of: (r) => {
+        const [passed, checks] = runChecks(r);
+        return checks ? passed / checks : null;
+      }, say: percent, tick: percent, to: 1 },
+    { name: "calls", unit: "", of: runCalls, say: String, tick: String },
+    { name: "actions", unit: "", of: runActions, say: String, tick: String },
+    { name: "keys", unit: "", of: runKeys, say: String, tick: String },
+    { name: "wall", unit: "s · m", of: (r) => r.wallMs || 0, say: wall, tick: wallTick },
+  ];
+
+  // The ablation view: pick the conditions, and read them off against each
+  // other one fixture at a time. Means, not sums — a condition asked three
+  // times and one asked once are otherwise not comparable.
+  function paintCompare() {
+    const all = groupBy(data.trials || [], (r) => r.label).map((g) => g.name);
+    const picker = `<div class="row" style="margin:.6rem 0">
+      <span class="dim">Conditions:</span>` + all.map((label) =>
+      `<button data-label="${esc(label)}" class="${chosen.has(label) ? "on" : ""}">
+        ${esc(label)}</button>`).join("") +
+      `<button id="all-labels">All</button></div>`;
+
+    const picked = chosen.size ? all.filter((l) => chosen.has(l)) : all;
+    const records = (data.trials || []).filter((r) =>
+      picked.includes(r.label || "(unlabelled)"));
+    const fixtures = groupBy(records, fixtureOf)
+      .filter((f) => matches(f.name) || f.records.some((r) => matches(r.goal)));
+
+    const blocks = fixtures.map((fixture, index) => {
+      const conditions = groupBy(fixture.records, (r) => r.label)
+        .sort((a, b) => picked.indexOf(a.name) - picked.indexOf(b.name));
+      const rows = conditions.map((c) => {
+        const t = c.totals;
+        const per = (n) => (n / Math.max(t.runs, 1)).toFixed(1);
+        return `<tr>
+          <td>${esc(c.name)}</td><td class="num">${t.runs}</td>
+          <td class="num">${t.closed}</td><td class="num">${t.clean}</td>
+          <td class="num">${t.checks ? t.passed + "/" + t.checks : "—"}</td>
+          <td class="num">${per(t.calls)}</td><td class="num">${per(t.actions)}</td>
+          <td class="num">${per(t.keys)}</td><td class="num">${per(t.unresolved)}</td>
+          <td class="num">${esc(wall(t.wallMs / Math.max(t.runs, 1)))}</td>
+          <td class="wide dim">${esc(byCount(t.foundBy))}</td></tr>`;
+      }).join("");
+      const panels = RUN_MEASURES.map((m, i) =>
+        `<div class="card"><div class="chart-head">
+          <h3>${esc(m.name)}</h3><span class="dim n">${esc(m.unit)}</span></div>
+          <div class="plot" id="cmp-${index}-${i}"></div></div>`).join("");
+      return `<h2>${esc(fixture.name)}</h2>
+        <div class="scroll"><table><thead><tr>
+          <th>condition</th><th class="num">runs</th><th class="num">closed</th>
+          <th class="num">clean</th><th class="num">ledger</th><th class="num">calls</th><th class="num">actions</th>
+          <th class="num">keys</th><th class="num">unres</th><th class="num">wall</th>
+          <th>found by</th>
+        </tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="small">${panels}</div>
+        <div class="small">
+          <div class="card"><div class="chart-head"><h3>found by</h3>
+            <span class="dim n">share of the presses</span></div>
+            <div class="plot" id="cmp-${index}-found"></div></div>
+          <div class="card"><div class="chart-head"><h3>do-overs</h3>
+            <span class="dim n">per run</span></div>
+            <div class="plot" id="cmp-${index}-waste"></div></div>
+        </div>`;
+    }).join("");
+
+    $("view").innerHTML = picker + (blocks ||
+      `<p class="dim">Nothing to compare: no trial records under this server's data
+        directory.</p>`);
+
+    fixtures.forEach((fixture, index) => {
+      const conditions = groupBy(fixture.records, (r) => r.label)
+        .sort((a, b) => picked.indexOf(a.name) - picked.indexOf(b.name));
+      RUN_MEASURES.forEach((measure, i) =>
+        drawConditionBars($(`cmp-${index}-${i}`), conditions, measure));
+      drawConditionFound($(`cmp-${index}-found`), conditions);
+      drawConditionWaste($(`cmp-${index}-waste`), conditions);
+    });
+    for (const button of $("view").querySelectorAll("button[data-label]")) {
+      button.addEventListener("click", () => {
+        const label = button.dataset.label;
+        chosen.has(label) ? chosen.delete(label) : chosen.add(label);
+        paintCompare();
+      });
+    }
+    const allButton = $("all-labels");
+    if (allButton) allButton.addEventListener("click", () => { chosen.clear(); paintCompare(); });
+  }
+
+  // One measure, one panel: a bar at each condition's p50 with its runs as
+  // dots on top of it, so a difference of one run is never read as a
+  // difference between conditions.
+  function drawConditionBars(host, conditions, measure) {
+    if (!host) return;
+    const middle = measure.bar === "mean" ? mean : (v) => pct(sortedOf(v), 0.5);
+    const said = measure.bar === "mean" ? "share" : "p50";
+    const rows = conditions.map((c) => {
+      const values = c.records.map(measure.of).filter((v) => v !== null && v !== undefined);
+      return { name: c.name, values, middle: values.length ? middle(values) : 0 };
+    }).filter((r) => r.values.length);
+    if (!rows.length) return nothing(host, "Nothing measured.");
+
+    const f = frame(host, 170, { top: 14, right: 12, bottom: 46, left: 48 });
+    const x = d3.scaleBand().domain(rows.map((r) => r.name)).range([0, f.w]).padding(0.32);
+    const top = measure.to || (d3.max(rows, (r) => d3.max(r.values)) || 1);
+    const y = d3.scaleLinear().domain([0, top]).nice().range([f.h, 0]);
+    yAxis(f, y, measure.tick, 3);
+    f.plot.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h})`)
+      .call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((d) => clip(d, 14)));
+
+    const bars = f.plot.append("g").selectAll("rect").data(rows).join("rect")
+      .attr("x", (r) => x(r.name)).attr("width", x.bandwidth())
+      .attr("y", (r) => y(r.middle)).attr("height", (r) => f.h - y(r.middle))
+      .attr("rx", 4).attr("fill", (r) => conditionColour(r.name)).attr("opacity", 0.55);
+    hoverable(bars, (r) => `<b>${esc(r.name)}</b><br>${said} ` +
+      `${esc(measure.say(r.middle))} over ` + plural(r.values.length, "run"));
+
+    const dots = rows.flatMap((r) => r.values.map((v, i) => ({ name: r.name, v, i })));
+    const jitter = (d) => x(d.name) + x.bandwidth() / 2 +
+      ((d.i % 5) - 2) * Math.min(6, x.bandwidth() / 6);
+    const marks = f.plot.append("g").selectAll("circle").data(dots).join("circle")
+      .attr("class", "mark").attr("r", 4)
+      .attr("cx", jitter).attr("cy", (d) => y(d.v))
+      .attr("fill", (d) => conditionColour(d.name));
+    hoverable(marks, (d) => `<b>${esc(d.name)}</b><br>one run — ${esc(measure.say(d.v))}`);
+  }
+
+  function drawConditionFound(host, conditions) {
+    if (!host) return;
+    const kinds = FOUND_SLOTS;
+    const rows = conditions.map((c) => {
+      const row = { name: c.name, total: 0 };
+      for (const kind of kinds) row[kind] = 0;
+      for (const [name, count] of Object.entries(c.totals.foundBy || {})) {
+        row[foundKind(name)] += count;
+        row.total += count;
+      }
+      return row;
+    }).filter((r) => r.total > 0);
+    if (!rows.length) return nothing(host, "Nothing was pressed.");
+
+    const f = frame(host, 190, { top: 12, right: 12, bottom: 46, left: 48 });
+    const x = d3.scaleBand().domain(rows.map((r) => r.name)).range([0, f.w]).padding(0.32);
+    const y = d3.scaleLinear().domain([0, 1]).range([f.h, 0]);
+    yAxis(f, y, percent, 4);
+    f.plot.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h})`)
+      .call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((d) => clip(d, 14)));
+
+    const stacked = d3.stack().keys(kinds)
+      .value((row, key) => row.total ? row[key] / row.total : 0)(rows);
+    for (const layer of stacked) {
+      const colour = layer.key === "other" ? NEUTRAL : foundColour(layer.key);
+      const bars = f.plot.append("g").selectAll("rect").data(layer).join("rect")
+        .attr("x", (s) => x(s.data.name)).attr("width", x.bandwidth())
+        .attr("y", (s) => y(s[1]))
+        .attr("height", (s) => Math.max(0, y(s[0]) - y(s[1]) - 2))
+        .attr("fill", colour);
+      hoverable(bars, (s) => `<b>${esc(s.data.name)}</b> · ${esc(layer.key)}<br>` +
+        `${s.data[layer.key]} of ${s.data.total} ` +
+        `(${esc(percent(s.data.total ? s.data[layer.key] / s.data.total : 0))})`);
+    }
+    host.insertAdjacentHTML("beforeend", keyOf(kinds
+      .filter((kind) => rows.some((r) => r[kind] > 0))
+      .map((kind) => [kind, kind === "other" ? NEUTRAL : foundColour(kind)])));
+  }
+
+  function drawConditionWaste(host, conditions) {
+    if (!host) return;
+    const names = WASTE_KINDS.map((k) => k.name);
+    const rows = conditions.map((c) => {
+      const row = { name: c.name, total: 0 };
+      const runs = Math.max(c.totals.runs, 1);
+      for (const kind of names) {
+        row[kind] = (c.totals.waste[kind] || 0) / runs;
+        row.total += row[kind];
+      }
+      return row;
+    });
+    if (!rows.some((r) => r.total > 0)) return nothing(host, "Nothing was done twice.");
+
+    const f = frame(host, 190, { top: 12, right: 12, bottom: 46, left: 48 });
+    const x = d3.scaleBand().domain(rows.map((r) => r.name)).range([0, f.w]).padding(0.32);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.total) || 1]).nice()
+      .range([f.h, 0]);
+    yAxis(f, y, (n) => n.toFixed(n < 10 ? 1 : 0), 4);
+    f.plot.append("g").attr("class", "axis").attr("transform", `translate(0,${f.h})`)
+      .call(d3.axisBottom(x).tickSizeOuter(0).tickFormat((d) => clip(d, 14)));
+
+    for (const layer of d3.stack().keys(names)(rows)) {
+      const bars = f.plot.append("g").selectAll("rect").data(layer).join("rect")
+        .attr("x", (s) => x(s.data.name)).attr("width", x.bandwidth())
+        .attr("y", (s) => y(s[1]))
+        .attr("height", (s) => Math.max(0, y(s[0]) - y(s[1]) - 2))
+        .attr("fill", wasteColour(layer.key));
+      hoverable(bars, (s) => `<b>${esc(s.data.name)}</b> · ${esc(layer.key)}<br>` +
+        `${s.data[layer.key].toFixed(1)} per run`);
+    }
+    host.insertAdjacentHTML("beforeend", keyOf(names
+      .filter((name) => rows.some((r) => r[name] > 0))
+      .map((name) => [name, wasteColour(name)])));
+  }
+
+  // ---- 9. spend -----------------------------------------------------------------
+
+  const spentTokens = (s) => (s?.inputTokens || 0) + (s?.outputTokens || 0);
+  const cachedShare = (s) => s?.inputTokens ? s.cachedTokens / s.inputTokens : 0;
+
+  const spendRoles = (by) => Object.keys(by || {})
+    .filter((role) => spentTokens(by[role]) > 0)
+    .sort((a, b) => spentTokens(by[b]) - spentTokens(by[a]));
+
+  function spendLine(task) {
+    const roles = spendRoles(task.spendByRole);
+    if (!roles.length) return "";
+    return roles.map((role) => `${role} ${tokens(spentTokens(task.spendByRole[role]))} ` +
+      `${money(task.spendByRole[role].costUsd)}`).join(" · ");
+  }
+
+  function paintSpend() {
+    const spend = data.spend || {};
+    const days = spend.days || [];
+    const roles = spendRoles(spend.roles);
+    if (!days.length || !roles.length) {
+      $("view").innerHTML = `<p class="dim">No model call in this window filed a token
+        count. A call files its tokens on <span class="mono">request.completed</span>,
+        and the ones that ran before that field existed carry none.</p>`;
+      return;
+    }
+    const head = roles.map((role) => `<th class="num">${esc(role)}</th>`).join("");
+    const rows = days.map((day) => `<tr>
+      <td class="mono">${esc(day.day)}</td>
+      ${roles.map((role) => `<td class="num">${day.roles[role]
+        ? esc(tokens(spentTokens(day.roles[role]))) : "—"}</td>`).join("")}
+      <td class="num">${esc(tokens(spentTokens(day.total)))}</td>
+      <td class="num">${esc(percent(cachedShare(day.total)))}</td>
+      <td class="num">${day.total.calls}</td>
+      <td class="num">${esc(money(day.total.costUsd))}</td></tr>`).join("");
+    const foot = `<tr><td class="mono">all</td>
+      ${roles.map((role) => `<td class="num">${esc(tokens(spentTokens(spend.roles[role])))}
+        </td>`).join("")}
+      <td class="num">${esc(tokens(spentTokens(spend.total)))}</td>
+      <td class="num">${esc(percent(cachedShare(spend.total)))}</td>
+      <td class="num">${spend.total.calls}</td>
+      <td class="num">${esc(money(spend.total.costUsd))}</td></tr>`;
+
+    $("view").innerHTML =
+      `<p class="totals">${esc(tokens(spentTokens(spend.total)))} tokens over
+        ${plural(days.length, "day")} · ${esc(percent(cachedShare(spend.total)))} of the
+        input read from cache · ~${esc(money(spend.total.costUsd))} at API rates</p>
+      <p class="totals">${roles.map((role) => `${esc(role)}
+        ${esc(tokens(spentTokens(spend.roles[role])))}
+        (${esc(percent(spentTokens(spend.roles[role]) / spentTokens(spend.total)))},
+        ${esc(percent(cachedShare(spend.roles[role])))} cached,
+        ${esc(money(spend.roles[role].costUsd))})`).join(" · ")}</p>
+      <div class="scroll"><table><thead><tr>
+        <th>day</th>${head}<th class="num">tokens</th><th class="num">cached</th>
+        <th class="num">calls</th><th class="num">cost</th>
+        </tr></thead><tbody>${rows}${foot}</tbody></table></div>`;
+  }
+
+  // ---- the controls -------------------------------------------------------------
+
+  $("measure").innerHTML = MEASURES.map((m) =>
+    `<option value="${m.key}">${esc(m.name)}</option>`).join("");
+  $("measure").value = filters.measure;
+
+  function switchTo(next) {
+    view = next;
+    for (const button of document.querySelectorAll(".tabs button")) {
+      button.classList.toggle("on", button.dataset.view === next);
+    }
+    paint();
+  }
+
+  for (const button of document.querySelectorAll(".tabs button")) {
+    button.addEventListener("click", () => switchTo(button.dataset.view));
+  }
+  $("search").addEventListener("input", () => {
+    search = $("search").value.trim().toLowerCase();
+    paint();
+  });
+  for (const [id, name] of [["measure", "measure"], ["status", "status"],
+    ["browser", "browser"], ["trials-in", "trials"]]) {
+    $(id).addEventListener("change", () => { filters[name] = $(id).value; paint(); });
+  }
+  $("since").addEventListener("change", load);
+  $("until").addEventListener("change", load);
+  $("reload").addEventListener("click", load);
+  $("save-token").addEventListener("click", () => {
+    token = $("token").value.trim();
+    localStorage.setItem(KEY, token);
+    load();
+  });
+  // A chart is measured off the box it is in, so a resize is a redraw. It is
+  // debounced because a drag is a hundred resizes.
+  let resizing = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizing);
+    resizing = setTimeout(paint, 150);
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

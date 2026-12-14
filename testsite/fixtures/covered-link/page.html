@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riverside Arena — Events &amp; Tickets</title>
+<style>
+  /* The test site removes a conditional element by giving it the hidden attribute; a display rule on
+     the same element must not win over it. */
+  [hidden] { display: none !important }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #f2f2f2 }
+  header.header { position: fixed; top: 0; left: 0; right: 0; height: 90px; background: #1c1c1c;
+                  color: #fff; display: flex; align-items: center; gap: 2rem; padding: 0 2rem; z-index: 20 }
+  header.header nav a { color: #fff; text-decoration: none; text-transform: uppercase; font-size: .85rem;
+                        letter-spacing: .04em; margin-right: 1.5rem }
+  header.header .brand { font-weight: 700; font-size: 1.2rem; margin-right: 2rem }
+  main { max-width: 64rem; margin: 0 auto; padding: 100px 1.5rem 3rem }
+  .panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0 3rem }
+  .panel { background: #0f1e2e; color: #dfe6ee; padding: 1.5rem; border-radius: 4px; min-height: 12rem }
+  .panel h2 { margin: 0 0 .5rem; font-size: 1.1rem; text-transform: uppercase; letter-spacing: .05em }
+  .panel a { color: #fff; text-transform: uppercase; letter-spacing: .1em; border-bottom: 2px solid #fff;
+             text-decoration: none; font-size: .9rem }
+  .filler { color: #666; max-width: 44rem }
+  .filler p { margin: 0 0 1.2rem }
+  h2.upcoming { margin: 0 auto .75rem; display: block; width: max-content; background: #1c1c1c; color: #fff; display: inline-block;
+                padding: .5rem 1rem; font-size: 1rem; text-transform: uppercase; letter-spacing: .08em }
+  .events { display: grid; grid-template-columns: 1fr; gap: .6rem; max-width: 40rem; margin: 0 auto }
+  .card { background: #fff; border: 1px solid #ddd; padding: .6rem 1rem; border-radius: 4px; text-align: center }
+  .card .date { color: #777; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em }
+  .card h3 { margin: .15rem 0 .3rem; font-size: 1rem }
+  .card a { color: #0f1e2e; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+            text-decoration: none; border-bottom: 2px solid #0f1e2e; font-size: .85rem }
+  footer { color: #888; font-size: .85rem; margin-top: 4rem }
+
+  /* The half-season promo: a backdrop that dims the page and lets pointer events through, and a
+     centred 800x600 image link that does not. The close control is an icon with no name. */
+  .interstitial-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30;
+                           pointer-events: none }
+  .interstitial { position: fixed; top: 50%; left: 50%; width: 800px; height: 600px;
+                  margin: -300px 0 0 -400px; z-index: 31 }
+  .interstitial .promo img { display: block; width: 800px; height: 600px }
+  .interstitial .close { position: absolute; top: -12px; right: -12px; width: 28px; height: 28px;
+                         display: block }
+  .interstitial .close img { display: block; width: 28px; height: 28px }
+
+  /* The cookie dialog along the bottom. */
+  .cc-window { position: fixed; left: 0; right: 0; bottom: 0; background: #edeff5; color: #333;
+               padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center;
+               z-index: 40; font-size: .95rem; border-top: 1px solid #ccd }
+  .cc-btn { background: #4b81e8; color: #fff; padding: .6rem 1.4rem; font-weight: 700;
+            text-decoration: none; border-radius: 3px }
+</style>
+</head>
+<body>
+<header class="header clearfix is-fixed">
+  <span class="brand">Riverside Arena</span>
+  <nav>
+    <a href="#events">Events &amp; Tickets</a>
+    <a href="#tours">All-Access Tours</a>
+    <a href="#visit">Plan Your Visit</a>
+    <a href="#dining">Premium Dining</a>
+    <a href="#about">About</a>
+  </nav>
+</header>
+
+<main>
+  <h2 class="upcoming" id="events">Upcoming Events</h2>
+  <div class="events">
+    <div class="card">
+      <div class="date">Sat, Oct 3, 2026 · 8:00 PM</div>
+      <h3>Lena Ortiz — Open Road Tour</h3>
+      <a href="external-tickets.html" title="More Info">More Info</a>
+    </div>
+    <div class="card">
+      <div class="date">Tue, Oct 6, 2026 · 7:00 PM</div>
+      <h3>Lakeshore Clinic Fan Day</h3>
+      <a href="fanfest.html" title="More Info">More Info</a>
+    </div>
+    <div class="card">
+      <div class="date">Thu, Oct 8, 2026 · 7:30 PM</div>
+      <h3>Riverton Otters vs Lakeport Gulls</h3>
+      <a href="event.html" title="More Info">More Info</a>
+    </div>
+    <div class="card">
+      <div class="date">Sun, Oct 11, 2026 · 6:00 PM</div>
+      <h3>Lakeport Gulls vs Summit Hawks (preseason)</h3>
+      <a href="magic.html" title="More Info">More Info</a>
+    </div>
+  </div>
+
+  <div class="panels">
+    <div class="panel">
+      <h2>Premium Dining</h2>
+      <p>Restaurants and bars in the arena, open to ticket holders.</p>
+      <a href="dining.html" title="More Info">More Info</a>
+    </div>
+    <div class="panel">
+      <h2>Guest Experiences</h2>
+      <p>All-access tours, courtside packages and the club lounges.</p>
+      <a href="experiences.html" title="More Info">More Info</a>
+    </div>
+    <div class="panel">
+      <h2>Directions &amp; Parking</h2>
+      <p>Maps, garages and train times for Riverside Arena.</p>
+      <a href="parking.html" title="More Info">More Info</a>
+    </div>
+  </div>
+
+  <div class="filler">
+    <p>Riverside Arena is the region's home for basketball, hockey and the biggest touring shows, with
+       19,600 seats, four club levels and the Riverside Terrace overlooking the water.</p>
+    <p>The arena opens its doors ninety minutes before tip-off for most games. Guests are encouraged to
+       arrive early: the security screening at the north and south entrances is busiest in the half hour
+       before the event starts.</p>
+    <p>Mobile tickets only. Screenshots of tickets are not accepted at the gates; open the ticket in the
+       team app or your wallet on arrival.</p>
+    <p>Clear-bag policy: bags larger than 4" x 6" x 1.5" are not permitted unless they are clear and no
+       larger than 12" x 6" x 12". Lockers are available at the north entrance for a fee.</p>
+    <p>The Riverside Arena box office is open Monday to Friday, 10am to 5pm, and from 10am on event days
+       until the event begins. It sells tickets for arena events only.</p>
+    <p>Accessible seating is available in every price level. Guests who require accessible seating can
+       request it at the box office or through the ticketing partner at the time of purchase.</p>
+  </div>
+
+  <footer>© 2026 Riverside Arena · Privacy · Terms · Accessibility</footer>
+</main>
+
+<div class="interstitial-backdrop" data-unless="dismissed"></div>
+<div class="interstitial" data-unless="dismissed">
+  <a class="promo" href="https://tickets.example.com/half-season"><img alt="" src="promo.svg"></a>
+  <a class="close" href="?dismissed=1"><img alt="" src="close.svg"></a>
+</div>
+
+<div role="dialog" aria-live="polite" aria-label="cookieconsent" aria-describedby="cookieconsent:desc"
+     class="cc-window cc-banner cc-type-info cc-theme-block cc-bottom" data-unless="cookies">
+  <span id="cookieconsent:desc" class="cc-message">This site stores a cookie to remember your choices.</span>
+  <a class="cc-btn cc-dismiss" role="button" href="?cookies=1">Got it!</a>
+</div>
+</body>
+</html>

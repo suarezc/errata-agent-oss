@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Untitled map — Map editor</title>
+<style>
+  /* The test site removes a conditional element by giving it the hidden attribute; a display rule on
+     the same element must not win over it. */
+  [hidden] { display: none !important }
+  body { font: 14px/1.4 Roboto, system-ui, sans-serif; margin: 0; color: #222; background: #e5e3df; height: 100vh; overflow: hidden }
+  .panel { position: absolute; top: 16px; left: 16px; width: 340px; background: #fff; border-radius: 4px;
+           box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .title { padding: 14px 16px; border-bottom: 1px solid #e0e0e0 }
+  .title h1 { margin: 0; font-size: 18px; font-weight: 500 }
+  .title .desc { color: #666; font-size: 12px }
+  .toolbar { display: flex; gap: 12px; padding: 8px 16px; border-bottom: 1px solid #e0e0e0; font-size: 13px }
+  .toolbar a { color: #1a73e8; text-decoration: none }
+  .layer { position: relative; padding: 12px 16px; border-bottom: 1px solid #e0e0e0 }
+  .layer .layer-name { font-weight: 500 }
+  .layer .count { color: #666; font-size: 12px }
+  /* The click-catcher: the row's own target, laid over everything in it. Empty, transparent,
+     unnamed, and absent from the accessibility tree. It is what a person's click lands on. */
+  .layer .layer-catcher { position: absolute; inset: 0; display: block; background: transparent }
+  .layer .hidden-submit { position: absolute; width: 0; height: 0; padding: 0; border: 0; opacity: 0; overflow: hidden }
+  .rename { padding: 12px 16px; background: #f5f7fb }
+  .rename input { font: inherit; padding: 6px 8px; width: 200px }
+  .rename button { font: inherit; padding: 6px 12px; margin-left: 6px }
+  .map { position: absolute; inset: 0; z-index: -1;
+         background: repeating-linear-gradient(0deg, #d9d7d2 0 1px, transparent 1px 48px),
+                     repeating-linear-gradient(90deg, #d9d7d2 0 1px, transparent 1px 48px), #eceae6 }
+  .ok { padding: 12px 16px; color: #188038 }
+</style>
+</head>
+<body>
+<div class="map"></div>
+<div class="panel">
+  <div class="title">
+    <h1>Northgate Commons — Under-$2,500 Housing</h1>
+    <div class="desc">Last edit was seconds ago</div>
+  </div>
+  <div class="toolbar">
+    <a href="?add=1">Add layer</a>
+    <a href="?share=1">Share</a>
+    <a href="?preview=1">Preview</a>
+  </div>
+
+  <div class="layer" data-unless="renamed">
+    <div class="layer-name" aria-label="Untitled layer" data-tooltip="Untitled layer">Untitled layer</div>
+    <div class="count">2 features · Northgate Commons, Willow Coliving</div>
+    <!-- The catcher is a label with no text, bound to a hidden submit: a real pointer click on it
+         opens the layer, and nothing in the accessibility tree says it exists. -->
+    <form method="get" action="/fixtures/covered-by-catcher/">
+      <input type="hidden" name="layer" value="1">
+      <label class="layer-catcher" for="open-layer"></label>
+      <button id="open-layer" type="submit" tabindex="-1" aria-hidden="true" class="hidden-submit"></button>
+    </form>
+  </div>
+
+  <div class="rename" data-when="layer" data-unless="renamed">
+    <form method="post" action="/fixtures/covered-by-catcher/rename?renamed=1&carry=name">
+      <label>Layer name <input name="name" value="Untitled layer"></label>
+      <button type="submit">Save</button>
+    </form>
+  </div>
+
+  <div class="layer" data-when="renamed">
+    <div class="layer-name">{{name}}</div>
+    <div class="count">2 features · Northgate Commons, Willow Coliving</div>
+  </div>
+  <div class="ok" data-when="renamed">Layer renamed.</div>
+</div>
+</body>
+</html>

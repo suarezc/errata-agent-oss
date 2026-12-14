@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>errata-agent · the vault</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa; --fg: #16150f; --dim: #6b6a62; --line: #dedcd3;
+    --card: #ffffff; --accent: #1f5f3f; --warn: #8a3b12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15150f; --fg:#eceade; --dim:#9b998e; --line:#33322a;
+            --card:#1d1d16; --accent:#7fc79f; --warn:#e0a06a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 ui-sans-serif,system-ui,sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 6rem; }
+  h1 { font-size:1.1rem; letter-spacing:.02em; margin:0 0 1rem; }
+  h2 { font-size:.85rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim);
+       margin:2rem 0 .6rem; font-weight:600; }
+  a { color: var(--accent); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px;
+          padding:.9rem 1rem; margin-bottom:.6rem; }
+  label { display:block; font-size:.8rem; color:var(--dim); margin:.6rem 0 .2rem; }
+  input { width:100%; font:inherit; color:inherit; background:var(--bg);
+    border:1px solid var(--line); border-radius:6px; padding:.45rem .55rem; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:inherit;
+    border-radius:6px; padding:.4rem .8rem; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  button.quiet { border-color:transparent; color:var(--dim); padding:.4rem .5rem; }
+  button.quiet:hover { border-color:var(--line); color:inherit; }
+  .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .between { display:flex; gap:.75rem; align-items:baseline; justify-content:space-between; }
+  .dim { color:var(--dim); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.85em; }
+  .error { color:var(--warn); margin:.5rem 0; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap:0 .6rem; }
+  details summary { cursor:pointer; color:var(--dim); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The vault <span id="status" class="dim" style="font-size:.6em;font-weight:normal"></span></h1>
+  <!-- The same nav as the approval page's, plus the way back to it. -->
+  <p class="dim" style="margin:.1rem 0 1rem;font-size:.85rem">
+    <a href="/">The tasks</a> · <a href="/graph.html">The record</a>
+    · <a href="/metrics.html">The numbers</a>
+    · <a id="home-link" href="/home">Home</a></p>
+
+  <div id="auth" class="card" hidden>
+    <label for="token">Server token</label>
+    <div class="row">
+      <input id="token" type="password" placeholder="paste the server token (data/token)" style="flex:1">
+      <button class="primary" id="save-token">Use it</button>
+    </div>
+    <p class="dim" style="margin:.6rem 0 0">Kept in this browser only.</p>
+  </div>
+
+  <div id="app" hidden>
+    <p class="dim" style="margin:0 0 1rem">What a form asks for, on file once. A worker
+      never sees any of it: it names the card and the field, and the value goes into the
+      page at the moment of typing. If a page wants something that is not here, the agent
+      asks you for that one thing by link rather than handing you the browser.</p>
+    <div id="error" class="error"></div>
+    <div id="sections"></div>
+
+    <!-- Accounts: the logins the agent signs in with. They live on the vault
+         page because they are the same kind of thing as everything else here
+         — a value a worker types and never sees. -->
+    <h2>Accounts</h2>
+    <details class="card" id="accounts">
+      <summary id="accounts-summary">Nothing on file.</summary>
+      <div id="accounts-list"></div>
+      <div class="row" style="margin-top:.6rem">
+        <div style="flex:1;min-width:9rem"><label for="c-site">Site</label><input id="c-site" placeholder="wanderlog" style="width:100%"></div>
+        <div style="flex:1;min-width:9rem"><label for="c-username">Username or email</label><input id="c-username"
+          placeholder="alex@errata.example" style="width:100%"></div>
+        <div style="flex:1;min-width:9rem"><label for="c-password">Password</label><input id="c-password" type="password" style="width:100%"></div>
+      </div>
+      <p class="dim" style="margin:.6rem 0 0">The username is the full address you sign
+        in with — "agent" is not "agent@gmail.com", and the site reads what you type.
+        Handed to a browser worker when it has to sign in, and never shown again here.
+        The agent stores the accounts it makes itself the same way.</p>
+      <div class="row" style="margin-top:.6rem">
+        <button class="primary" id="save-credential">Store it</button>
+        <span class="dim" id="credential-saved"></span>
+      </div>
+    </details>
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  // The approval page's token: one server, one token, one place it is kept.
+  // The token is for programs and the LAN. A phone that tapped the link the
+  // owner asked for holds a cookie instead, which fetch sends on its own for
+  // same-origin calls — so the header goes out only where a token has been
+  // saved, and a default here would send a wrong one and be refused.
+  const KEY = "errata-agent-token";
+  let token = localStorage.getItem(KEY) || "";
+  let shapes = [];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      ...options,
+      headers: authHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    return body;
+  }
+
+  // The headers every call goes out with: the content type always, the
+  // bearer only where there is a token to send.
+  function authHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    return headers;
+  }
+
+  function showAuth(show) {
+    $("auth").hidden = !show;
+    $("app").hidden = show;
+  }
+
+  $("save-token").addEventListener("click", () => {
+    token = $("token").value.trim();
+    localStorage.setItem(KEY, token);
+    start();
+  });
+
+  // One section per kind, in the order the server gave them: the shapes are
+  // the server's, so the form here and the ask page the owner gets sent are
+  // asking for the same fields under the same names.
+  function render(items) {
+    $("sections").innerHTML = shapes.map((shape) => {
+      const mine = items.filter((item) => item.kind === shape.kind);
+      return `<h2>${esc(shape.many)}</h2>` + rows(shape, mine) + adder(shape);
+    }).join("");
+    for (const button of document.querySelectorAll("[data-forget]")) {
+      button.addEventListener("click", () => forget(button.dataset.forget));
+    }
+    for (const button of document.querySelectorAll("[data-add]")) {
+      button.addEventListener("click", () => add(button.dataset.add));
+    }
+  }
+
+  function rows(shape, items) {
+    if (items.length === 0) return `<div class="card dim">Nothing yet.</div>`;
+    return items.map((item) => `
+      <div class="card">
+        <div class="between">
+          <div>
+            <div>${esc(item.line)}</div>
+            <div class="dim mono" style="font-size:.8em">${esc(fields(item))}</div>
+          </div>
+          ${item.readOnly
+            ? `<span class="dim" style="font-size:.8em">on the tasks page</span>`
+            : `<button class="quiet" data-forget="${esc(item.id)}">Forget</button>`}
+        </div>
+      </div>`).join("");
+  }
+
+  const fields = (item) => (item.fields || [])
+    .map((field) => `${field.label}: ${field.value}`).join(" · ");
+
+  // A login is added where it always was, on the tasks page's Accounts panel:
+  // one door for a password, and it is the one the browser worker already
+  // reads through.
+  function adder(shape) {
+    if (shape.kind === "login") {
+      return `<div class="card dim">Logins are added on <a href="/">the tasks page</a>,
+        under Accounts.</div>`;
+    }
+    const boxes = shape.fields.map((field) => `
+      <div><label for="f-${esc(shape.kind)}-${esc(field.name)}">${esc(field.label)}${
+        field.optional ? " (optional)" : ""}</label>
+      <input id="f-${esc(shape.kind)}-${esc(field.name)}" data-kind="${esc(shape.kind)}"
+        data-field="${esc(field.name)}"${field.secret ? ' type="password"' : ""}
+        autocomplete="off" spellcheck="false">${field.note
+          ? `<div class="dim" style="font-size:.8em;margin-top:.25rem">${esc(field.note)}</div>`
+          : ""}</div>`).join("");
+    const named = shape.kind === "card" ? "" : `
+      <div><label for="n-${esc(shape.kind)}">Label — ${esc(shape.named)}</label>
+      <input id="n-${esc(shape.kind)}" data-name="${esc(shape.kind)}"
+        placeholder="home"></div>`;
+    return `<details class="card">
+      <summary>Add ${esc(shape.one)}</summary>
+      <div class="grid">${named}${boxes}</div>
+      <div class="row" style="margin-top:.6rem">
+        <button class="primary" data-add="${esc(shape.kind)}">Store it</button>
+      </div>
+    </details>`;
+  }
+
+  async function add(kind) {
+    const values = {};
+    for (const input of document.querySelectorAll(`[data-kind="${kind}"]`)) {
+      if (input.value.trim()) values[input.dataset.field] = input.value.trim();
+    }
+    const labelled = document.querySelector(`[data-name="${kind}"]`);
+    try {
+      await api("/vault/items", {
+        method: "POST",
+        body: JSON.stringify({ kind, name: labelled ? labelled.value.trim() : "", fields: values }),
+      });
+      await load();
+    } catch (err) { $("error").textContent = err.message; }
+  }
+
+  async function forget(id) {
+    try {
+      await api("/vault/items/" + encodeURIComponent(id), { method: "DELETE" });
+      await load();
+    } catch (err) { $("error").textContent = err.message; }
+  }
+
+
+  // The accounts the agent has. The owner puts one here rather than typing a
+  // password into a goal, where it would go into every prompt and into the
+  // append-only log; a browser worker asks for one mid-step and stores the
+  // ones it creates itself. What comes back is the site and the username: the
+  // secret has no field in the answer at all.
+  const when = (iso) => iso ? new Date(iso).toLocaleDateString() : "";
+  let lastAccounts = "";
+  async function loadAccounts() {
+    const accounts = await api("/credentials");
+    const raw = JSON.stringify(accounts);
+    if (raw === lastAccounts) return;
+    lastAccounts = raw;
+    $("accounts-summary").textContent = accounts.length
+      ? accounts.length + " on file"
+      : "Nothing on file.";
+    $("accounts-list").innerHTML = accounts.length
+      ? accounts.map((c) => `<div class="row" style="margin:.3rem 0">
+          <span style="flex:1"><strong>${esc(c.host)}</strong> · ${
+            esc(c.username || "no username")}</span>
+          <span class="dim">${esc(when(c.createdAt))}</span>
+          <button class="quiet" data-forget-credential="${esc(c.id)}"
+            data-site="${esc(c.host)}">Delete</button></div>`).join("")
+      : `<p class="dim">No logins yet. Store one below, or let a browser step make an
+         account and store it itself.</p>`;
+    // A credential is a key, not history: deleting takes the row off the
+    // file, and the record keeps that it was taken off.
+    for (const el of document.querySelectorAll("[data-forget-credential]")) {
+      el.addEventListener("click", async () => {
+        if (!confirm(`Forget the login for ${el.dataset.site}?`)) return;
+        try {
+          await api("/credentials/" + el.dataset.forgetCredential, { method: "DELETE" });
+          lastAccounts = "";
+          await loadAccounts();
+        } catch (err) { $("credential-saved").textContent = err.message; }
+      });
+    }
+  }
+
+  $("save-credential").addEventListener("click", async () => {
+    $("credential-saved").textContent = "";
+    const body = {
+      host: $("c-site").value.trim(),
+      username: $("c-username").value.trim(),
+      secret: $("c-password").value,
+    };
+    try {
+      await api("/credentials", { method: "POST", body: JSON.stringify(body) });
+      $("c-site").value = ""; $("c-username").value = ""; $("c-password").value = "";
+      $("credential-saved").textContent = "Stored.";
+      setTimeout(() => { $("credential-saved").textContent = ""; }, 2000);
+      lastAccounts = "";
+      await loadAccounts();
+    } catch (err) { $("credential-saved").textContent = err.message; }
+  });
+
+  async function load() {
+    $("error").textContent = "";
+    const body = await api("/vault");
+    // Every field the server named, security code included: what each box
+    // says about itself — optional, and the line under it — is the server's
+    // too, so this page and the ask page cannot say different things about
+    // the same field.
+    shapes = body.shapes || [];
+    render(body.items || []);
+    await loadAccounts();
+  }
+
+  async function start() {
+    try {
+      await load();
+      showAuth(false);
+      $("home-link").href = "/home?token=" + encodeURIComponent(token);
+      $("status").textContent = "";
+    } catch (err) {
+      $("status").textContent = err.message;
+      showAuth(true);
+    }
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>

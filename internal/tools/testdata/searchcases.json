@@ -1,0 +1,209 @@
+{
+  "cases": [
+    {
+      "name": "a rare token beside an unrelated one",
+      "family": "exact-token",
+      "ask": "what was that Hayatoku fare, and can I put a pastry order on the same day",
+      "query": "pastry Hayatoku",
+      "k": 2,
+      "expect": ["a-rail"],
+      "note": "The kill shot a pure-vector engine misses. FTS hits it, but second: the two words are equally rare here, so length decides and the bakery's shorter passage leads."
+    },
+    {
+      "name": "a rare token inside a page",
+      "family": "exact-token",
+      "ask": "which train was the Nozomi one",
+      "query": "Nozomi salad",
+      "k": 3,
+      "expect": ["a-jr-source"],
+      "expect_miss": true,
+      "note": "A saved page is found by title and address, not by a word only in its body. Nozomi is in the JR page's body alone, so the page does not surface; salad still finds the two bakery documents."
+    },
+    {
+      "name": "an order number",
+      "family": "exact-token",
+      "ask": "what did we return under that order number",
+      "query": "VXQ-88213",
+      "k": 1,
+      "expect": ["a-order"],
+      "note": "Punctuation is split by the tokenizer, and both halves are rare: one hit, no others."
+    },
+    {
+      "name": "a surname nobody else has",
+      "family": "exact-token",
+      "ask": "who is Kaltenbach",
+      "query": "Kaltenbach",
+      "k": 1,
+      "expect": ["a-lease-source"],
+      "expect_miss": true,
+      "expect_none": true,
+      "note": "A saved page is found by title and address, not by a word only in its body. Kaltenbach is in the lease page's body alone and no other row carries it, so the query finds nothing."
+    },
+
+    {
+      "name": "the owner's word for the restaurant",
+      "family": "vocabulary-gap",
+      "ask": "what did we book at that sushi place",
+      "query": "sushi place",
+      "k": 5,
+      "expect": ["d-uchiko"],
+      "expect_miss": true,
+      "expect_none": true,
+      "note": "The record says Uchiko and never says sushi. Not a wrong hit — nothing at all. Unit B flips this."
+    },
+    {
+      "name": "the owner's word for the internet account",
+      "family": "vocabulary-gap",
+      "ask": "when does the wifi contract renew",
+      "query": "the wifi contract",
+      "k": 5,
+      "expect": ["d-comcast"],
+      "expect_miss": true,
+      "note": "The record says Comcast and agreement. Neither real word matches, and the word match skips the stop word, so the words find nothing."
+    },
+    {
+      "name": "the owner's word for the optometrist",
+      "family": "vocabulary-gap",
+      "ask": "when did I last see the eye doctor",
+      "query": "eye doctor",
+      "k": 5,
+      "expect": ["d-ferris"],
+      "expect_miss": true,
+      "note": "Dr. Ferris is filed under optometry. With no semantic index the one hit is a text about a knee, and nothing reorders it: the best match leads."
+    },
+    {
+      "name": "the owner's word for the managing agent",
+      "family": "vocabulary-gap",
+      "ask": "what's the landlord's phone number",
+      "query": "landlord phone number",
+      "k": 5,
+      "expect": ["a-lease-source"],
+      "expect_miss": true,
+      "note": "The listing says managing agent. The query lands on the two rows that carry a phone and a number and neither is the one."
+    },
+    {
+      "name": "the owner's word for the checking account",
+      "family": "vocabulary-gap",
+      "ask": "what's the bank balance",
+      "query": "bank balance",
+      "k": 5,
+      "expect": ["d-frost"],
+      "expect_miss": true,
+      "note": "The record says Frost and checking. Balance alone lands on the electric account instead."
+    },
+
+    {
+      "name": "an alias the writer recorded",
+      "family": "alias-index",
+      "ask": "how much is the gym",
+      "query": "gym membership",
+      "k": 1,
+      "expect": ["d-castle"],
+      "note": "The same shape of query that misses Uchiko hits here, because a writer put the gym in the document's aliases and aliases are indexed at title weight."
+    },
+    {
+      "name": "an alias that is the only bridge",
+      "family": "alias-index",
+      "ask": "when can I swim",
+      "query": "pool hours",
+      "k": 1,
+      "expect": ["d-castle"],
+      "note": "The document says lap swim and never pool. Only the recorded alias carries the word."
+    },
+
+    {
+      "name": "the fuzzy word first, the proper name second",
+      "family": "alias-laddering",
+      "ask": "what time does the roaster on Manor open",
+      "query": "roaster Manor",
+      "k": 3,
+      "expect": ["m-roaster"],
+      "absent": ["d-flitch"],
+      "window_has": ["Flitch"],
+      "then": {
+        "query": "Flitch Coffee",
+        "k": 2,
+        "expect": ["d-flitch"],
+        "note": "The document the first query could not reach, reached by the name the first query's window handed over."
+      },
+      "note": "Search, learn the alias, search again — free behaviour, measured. The thread carries both words; the document carries only one."
+    },
+
+    {
+      "name": "about the owner, the fact is the first hit",
+      "family": "recency-vs-match",
+      "ask": "do I take milk in my coffee",
+      "query": "cortado oat milk",
+      "k": 1,
+      "expect": ["d-facts"],
+      "note": "The same words sit in a June document and a September fact. The document is a subject, so the fact is the first hit with no flag."
+    },
+    {
+      "name": "about the world, the document is the first subject",
+      "family": "recency-vs-match",
+      "ask": "what does the owner order at Flitch",
+      "query": "cortado oat milk",
+      "k": 1,
+      "expect": ["d-flitch"],
+      "note": "The same query answers the June document first among the subjects. Recency reorders nothing."
+    },
+
+    {
+      "name": "two concepts in one query",
+      "family": "one-concept",
+      "ask": "what did the JR pass cost for the December Japan trip",
+      "query": "JR pass price for the December Japan trip",
+      "k": 5,
+      "expect": ["d-japan", "a-rail"],
+      "note": "Observed truth: both concepts land in the top two. There is no threshold to fall below, so a blended query costs precision (the stopwords drag in the whole record) rather than recall."
+    },
+    {
+      "name": "two rare tokens from unrelated work",
+      "family": "one-concept",
+      "ask": "the Hayatoku fare and the Kaltenbach listing",
+      "query": "Hayatoku Kaltenbach",
+      "k": 2,
+      "expect": ["a-rail"],
+      "absent": ["a-lease-source"],
+      "note": "A saved page is found by title and address, not by a word only in its body. Kaltenbach is in the lease page's body alone, so only Hayatoku still answers, on the rail document."
+    },
+
+    {
+      "name": "a word nobody wrote",
+      "family": "empty-result",
+      "ask": "did we ever look at trombone lessons in Reykjavik",
+      "query": "trombone Reykjavik",
+      "expect_none": true,
+      "note": "Zero hits, said as zero hits. No weak match floats up."
+    },
+    {
+      "name": "a word nobody wrote, beside a stopword",
+      "family": "empty-result",
+      "ask": "anything about the trombone",
+      "query": "the trombone",
+      "expect_none": true,
+      "note": "The word match skips `the`, so the words find nothing, as with no stop word at all."
+    },
+
+    {
+      "name": "another task's source is out of reach",
+      "family": "scope",
+      "ask": "what does the reserved-seat page say",
+      "query": "Nozomi reserved seat",
+      "k": 1,
+      "expect": ["a-jr-source"],
+      "scope": {"from_task": "t-housing", "expect_none": true},
+      "note": "The whole record answers. With task set to another task, the page is left out."
+    },
+    {
+      "name": "its own source is in reach",
+      "family": "scope",
+      "ask": "what does the reserved-seat page say",
+      "query": "Nozomi reserved seat",
+      "k": 1,
+      "expect": ["a-jr-source"],
+      "scope": {"from_task": "t-japan", "expect": ["a-jr-source"]},
+      "note": "With task set to the task that read the page, the page is found."
+    }
+  ]
+}

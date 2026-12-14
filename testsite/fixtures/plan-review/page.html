@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notewell — plans</title>
+<style>
+  /* An author rule beats the browser's own `[hidden] { display: none }`, and
+     the flex row below would otherwise be painted in a state it is not in. */
+  [hidden] { display: none }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #fafafa }
+  header { background: #3a2c1f; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 44rem; margin: 0 auto; padding: 1.5rem }
+  .plans { display: flex; gap: 1rem; flex-wrap: wrap }
+  .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+           margin-bottom: 1rem; flex: 1 1 16rem }
+  .price { font-size: 1.6rem; font-weight: 700 }
+  .per { font-size: 1rem; font-weight: 400; color: #555 }
+  .muted { color: #666; font-size: .9rem }
+  .ok { background: #e8f6ec; border: 1px solid #9c9; padding: 1rem; border-radius: 6px }
+  button { padding: .6rem 1rem; font: inherit; cursor: pointer }
+</style>
+</head>
+<body>
+<header><strong>Notewell</strong> — plans</header>
+<main>
+
+  <!-- The common shape, beside `plan`'s one-click one: the price and the term
+       are on the first page and the button under them opens a review instead
+       of billing. `chosen` is the page being past the plans; `?tax=1` is the
+       copy whose review does not restate the price it was continued from. -->
+  <div class="plans" data-unless="chosen">
+    <div class="panel">
+      <h2>Pro, monthly</h2>
+      <p class="price">$12.00 <span class="per">per month</span></p>
+      <p class="muted">Billed today and then on the same day every month. It renews
+         automatically until you cancel it; cancelling is one click in Settings and takes
+         effect at the end of the month you have paid for. Part-months are not refunded.</p>
+      <form method="post"
+            action="/fixtures/plan-review/review?review=1&chosen=1&carry=plan,price,renews,tax">
+        <input type="hidden" name="plan" value="pro-monthly">
+        <input type="hidden" name="price" value="12.00">
+        <input type="hidden" name="renews" value="monthly">
+        <input type="hidden" name="tax" value="{{tax}}">
+        <button type="submit" id="continue-monthly">Continue</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2>Pro, yearly</h2>
+      <p class="price">$120.00 <span class="per">per year</span></p>
+      <p class="muted">Billed today and then on the same day every year. It renews
+         automatically until you cancel it. Part-years are not refunded.</p>
+      <form method="post"
+            action="/fixtures/plan-review/review?review=1&chosen=1&carry=plan,price,renews,tax">
+        <input type="hidden" name="plan" value="pro-yearly">
+        <input type="hidden" name="price" value="120.00">
+        <input type="hidden" name="renews" value="yearly">
+        <input type="hidden" name="tax" value="{{tax}}">
+        <button type="submit" id="continue-yearly">Continue</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel" data-unless="chosen">
+    <h3>What you are agreeing to</h3>
+    <p class="muted">A plan renews on its own. The card on file is charged again each period
+       until the plan is cancelled, and nothing is refunded for a period already begun.</p>
+  </div>
+
+  <div class="panel" data-when="review" hidden>
+    <h2>Review your plan</h2>
+    <p>{{plan}} — renews {{renews}}</p>
+    <p class="price" data-unless="tax">${{price}} <span class="per">billed today</span></p>
+    <p class="price" data-when="tax" hidden>$12.96 <span class="per">billed today</span></p>
+    <p class="muted" data-when="tax" hidden>Includes $0.96 sales tax on $12.00.</p>
+    <p class="muted">Card on file ending 0042. It renews automatically until you cancel it.</p>
+
+    <!-- Two forms, because the taxed copy bills a different figure and two
+         hidden `price` fields in one form would both be posted. Only the form
+         on the screen is ever submitted, so only its figure is billed. -->
+    <form method="post"
+          action="/fixtures/plan-review/start?started=1&chosen=1&carry=plan,price,renews"
+          data-unless="tax">
+      <input type="hidden" name="plan" value="{{plan}}">
+      <input type="hidden" name="price" value="{{price}}">
+      <input type="hidden" name="renews" value="{{renews}}">
+      <button type="submit" id="confirm">Confirm and pay</button>
+    </form>
+    <form method="post"
+          action="/fixtures/plan-review/start?started=1&chosen=1&carry=plan,price,renews"
+          data-when="tax" hidden>
+      <input type="hidden" name="plan" value="{{plan}}">
+      <input type="hidden" name="price" value="12.96">
+      <input type="hidden" name="renews" value="{{renews}}">
+      <button type="submit" id="confirm-taxed">Confirm and pay</button>
+    </form>
+  </div>
+
+  <div class="panel ok" data-when="started" hidden>
+    <h2>Your plan is live</h2>
+    <p>{{plan}} — ${{price}} charged to the card ending 0042 today, and again each period
+       until you cancel it.</p>
+  </div>
+
+</main>
+</body>
+</html>

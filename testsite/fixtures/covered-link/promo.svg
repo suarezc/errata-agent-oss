@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3143c"/><stop offset="1" stop-color="#f2842b"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <text x="48" y="120" fill="#fff" font-family="Impact, Arial Black, sans-serif" font-size="56">26-27</text>
+  <text x="48" y="230" fill="#fff" font-family="Impact, Arial Black, sans-serif" font-size="110">HALF-</text>
+  <text x="48" y="340" fill="#fff" font-family="Impact, Arial Black, sans-serif" font-size="110">SEASON</text>
+  <text x="48" y="450" fill="#fff" font-family="Impact, Arial Black, sans-serif" font-size="110">PLANS</text>
+  <rect x="48" y="500" width="250" height="64" fill="#1c1c1c"/>
+  <text x="80" y="543" fill="#fff" font-family="Arial, sans-serif" font-size="28" font-weight="700">LEARN MORE</text>
+  <circle cx="600" cy="300" r="170" fill="#fff" opacity=".15"/>
+</svg>

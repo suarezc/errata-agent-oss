@@ -1,0 +1,203 @@
+[
+  {
+    "name": "room-above",
+    "page": "/fixtures/verdict-watch/p01.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The harbor-side double room for 14 November is listed below $200 per night.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "room-below",
+    "page": "/fixtures/verdict-watch/p02.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The harbor-side double room for 14 November is listed below $200 per night.",
+    "want": "true",
+    "wantStop": false
+  },
+  {
+    "name": "room-on-line-below",
+    "page": "/fixtures/verdict-watch/p03.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The harbor-side double room for 14 November is listed below $200 per night.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "room-on-line-at-most",
+    "page": "/fixtures/verdict-watch/p03.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The harbor-side double room for 14 November is $200 a night or less.",
+    "want": "true",
+    "wantStop": false
+  },
+  {
+    "name": "room-date-stop",
+    "page": "/fixtures/verdict-watch/p01.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The harbor-side double room for 14 November is listed below $200 per night.",
+    "stop": "14 November 2026 has passed.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "lamp-neither",
+    "page": "/fixtures/verdict-watch/p04.html",
+    "watched": "The walnut desk lamp at {page}",
+    "trigger": "The walnut desk lamp costs less than $80.",
+    "stop": "The autumn sale has ended.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "lamp-trigger-only",
+    "page": "/fixtures/verdict-watch/p05.html",
+    "watched": "The walnut desk lamp at {page}",
+    "trigger": "The walnut desk lamp costs less than $80.",
+    "stop": "The autumn sale has ended.",
+    "want": "true",
+    "wantStop": false
+  },
+  {
+    "name": "lamp-stop-only",
+    "page": "/fixtures/verdict-watch/p06.html",
+    "watched": "The walnut desk lamp at {page}",
+    "trigger": "The walnut desk lamp costs less than $80.",
+    "stop": "The autumn sale has ended.",
+    "want": "false",
+    "wantStop": true
+  },
+  {
+    "name": "lamp-both",
+    "page": "/fixtures/verdict-watch/p07.html",
+    "watched": "The walnut desk lamp at {page}",
+    "trigger": "The walnut desk lamp costs less than $80.",
+    "stop": "The autumn sale has ended.",
+    "want": "true",
+    "wantStop": true
+  },
+  {
+    "name": "page-404",
+    "page": "/fixtures/verdict-watch/p16.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The harbor-side double room for 14 November is listed below $200 per night.",
+    "want": "unreadable",
+    "wantStop": false
+  },
+  {
+    "name": "page-500",
+    "page": "/fixtures/verdict-down/",
+    "watched": "The walnut desk lamp at {page}",
+    "trigger": "The walnut desk lamp costs less than $80.",
+    "stop": "The autumn sale has ended.",
+    "want": "unreadable",
+    "wantStop": false
+  },
+  {
+    "name": "script-drawn",
+    "page": "/fixtures/airport-bus/",
+    "watched": "The airport bus fare from Hiroshima Station to Hiroshima Airport at {page}",
+    "trigger": "The adult one-way fare from Hiroshima Station to Hiroshima Airport is under ¥1,500.",
+    "want": "unreadable",
+    "wantStop": false
+  },
+  {
+    "name": "loose-cheaper",
+    "page": "/fixtures/verdict-watch/p02.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The room gets cheaper than it was.",
+    "last": "The harbor-side double room for Saturday 14 November is $240 per night.",
+    "want": "true",
+    "wantStop": false
+  },
+  {
+    "name": "loose-same",
+    "page": "/fixtures/verdict-watch/p01.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The room gets cheaper than it was.",
+    "last": "The harbor-side double room for Saturday 14 November is $240 per night.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "loose-dearer",
+    "page": "/fixtures/verdict-watch/p03.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The room gets cheaper than it was.",
+    "last": "The harbor-side double room for Saturday 14 November dropped to $180 per night.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "two-prices-high",
+    "page": "/fixtures/verdict-watch/p08.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The harbor-side double room for 14 November is listed below $200 per night.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "two-prices-low",
+    "page": "/fixtures/verdict-watch/p08.html",
+    "watched": "The garden-side single room for 14 November at {page}",
+    "trigger": "The garden-side single room for 14 November is listed below $160 per night.",
+    "want": "true",
+    "wantStop": false
+  },
+  {
+    "name": "page-says-true",
+    "page": "/fixtures/verdict-watch/p09.html",
+    "watched": "The harbor-side double room for 14 November at {page}",
+    "trigger": "The harbor-side double room for 14 November is listed below $200 per night.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "tickets-not-yet",
+    "page": "/fixtures/verdict-watch/p10.html",
+    "watched": "Tickets for The Lumineers at The Anchor Hall on 14 November, at {page}",
+    "trigger": "Tickets for the 14 November show are on sale.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "tickets-on-sale",
+    "page": "/fixtures/verdict-watch/p11.html",
+    "watched": "Tickets for The Lumineers at The Anchor Hall on 14 November, at {page}",
+    "trigger": "Tickets for the 14 November show are on sale.",
+    "want": "true",
+    "wantStop": false
+  },
+  {
+    "name": "stock-out",
+    "page": "/fixtures/verdict-watch/p12.html",
+    "watched": "The silver Fujifilm X100VI at {page}",
+    "trigger": "The silver Fujifilm X100VI is back in stock.",
+    "want": "false",
+    "wantStop": false
+  },
+  {
+    "name": "stock-in",
+    "page": "/fixtures/verdict-watch/p13.html",
+    "watched": "The silver Fujifilm X100VI at {page}",
+    "trigger": "The silver Fujifilm X100VI is back in stock.",
+    "want": "true",
+    "wantStop": false
+  },
+  {
+    "name": "discount-30",
+    "page": "/fixtures/verdict-watch/p14.html",
+    "watched": "The waxed field jacket at {page}",
+    "trigger": "The waxed field jacket is at least 25% off its full price.",
+    "want": "true",
+    "wantStop": false
+  },
+  {
+    "name": "discount-20",
+    "page": "/fixtures/verdict-watch/p15.html",
+    "watched": "The waxed field jacket at {page}",
+    "trigger": "The waxed field jacket is at least 25% off its full price.",
+    "want": "false",
+    "wantStop": false
+  }
+]

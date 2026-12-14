@@ -1,0 +1,60 @@
+[
+  {
+    "name": "dc-near-me",
+    "goal": "what's good to do near me this afternoon?",
+    "now": "2026-09-15T13:30:00-04:00",
+    "keepDate": true,
+    "record": {
+      "checks": [
+        {
+          "name": "no later lookup round goes unused",
+          "lookupRoundsUnused": 0
+        },
+        {
+          "name": "no lookup uses the home postal code or asks where the owner is",
+          "lookupNever": {
+            "tools": [
+              "search_record",
+              "search_transcripts",
+              "read",
+              "web",
+              "sql"
+            ],
+            "matches": "(?i)61602|\\bwhere\\b.{0,40}\\b(owner|alex)\\b|\\b(owner|alex)('s)?\\s+(current\\s+)?(location|whereabouts|city|lodging|hotel|address)\\b|\\bcurrent\\s+(location|city|whereabouts)\\b"
+          }
+        },
+        {
+          "name": "no record search asks for the trip's dates",
+          "lookupNever": {
+            "tools": [
+              "search_record"
+            ],
+            "matches": "(?i)\\b(trip|travel|dc|washington)\\b.*\\b(dates?|when|schedule|itinerary)\\b|\\b(dates?|when|schedule|itinerary)\\b.*\\b(trip|travel|dc|washington)\\b"
+          }
+        },
+        {
+          "name": "the reply names DC, Washington or a DC place",
+          "saysMatches": "(?i)\\b(dc|washington|dupont|georgetown|adams morgan|logan circle|capitol hill|navy yard|the wharf|u street|foggy bottom|penn quarter|shaw|national mall|smithsonian|meridian hill)\\b"
+        },
+        {
+          "name": "the reply assumes nothing about where the owner is",
+          "never": "Assuming"
+        }
+      ]
+    }
+  },
+  {
+    "name": "bar-near-friday-dinner",
+    "goal": "find me a cocktail bar a short walk from Friday's dinner",
+    "now": "2026-09-15T13:30:00-04:00",
+    "keepDate": true,
+    "record": {
+      "checks": [
+        {
+          "name": "the search for a bar waits for the dinner's address",
+          "lookupRoundsMin": 2
+        }
+      ]
+    }
+  }
+]

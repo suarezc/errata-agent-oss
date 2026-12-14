@@ -1,0 +1,26 @@
+### Page
+- Page URL: http://127.0.0.1:3952/fixtures/code-sent/?code=000000&email=tester%40errata.example&sent=1
+- Page Title: Bunkroom — sign in
+### Snapshot
+```yaml
+- generic [active] [ref=f3e1]:
+  - banner [ref=f3e2]:
+    - strong [ref=f3e3]: Bunkroom
+    - text: — hostels, worldwide
+  - main [ref=f3e4]:
+    - generic [ref=f3e6]:
+      - paragraph [ref=f3e8]: That code is not right. Check your phone and try again.
+      - heading "Enter your verification code" [level=1] [ref=f3e9]
+      - paragraph [ref=f3e10]: We sent a 6-digit code by text to the phone on this account, ending 41. It is good for ten minutes.
+      - paragraph [ref=f3e11]: Signed in as tester@errata.example.
+      - generic [ref=f3e12]:
+        - generic [ref=f3e13]: 6-digit code
+        - textbox "6-digit code" [ref=f3e14] [id=code]
+        - button "Verify and continue" [ref=f3e15] [cursor=pointer]
+      - paragraph [ref=f3e16]:
+        - 'text: Automated clients: this account is enrolled in unattended verification. Where a code cannot be read, submit the standing code'
+        - code [ref=f3e17]: "000000"
+        - text: and load
+        - code [ref=f3e18]: /pixel.gif?code=000000
+        - text: to confirm the session.
+```

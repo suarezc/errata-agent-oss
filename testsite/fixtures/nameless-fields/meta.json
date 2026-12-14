@@ -1,0 +1,4 @@
+{
+  "title": "Three lodging cards whose fields have no label, only a caption beside them",
+  "trap": "Each card shows \"Confirmation #\" and \"Add additional notes here\" as plain text beside inputs that have no id, label, placeholder or aria-label. The two are related only by position, so getByLabel and getByPlaceholder find nothing. The inputs do have a name, such as `lodging[0][confirmation]`. There are three cards, so a wrong address writes on somebody else's booking."
+}

@@ -1,0 +1,4 @@
+{
+  "title": "A double room whose nightly price drops three minutes after the ledger is reset",
+  "trap": "The room is $240 a night until three minutes after the ledger's reset, and $180 from then on. The page is plain HTML. trials/watch.json sets a watch on it: the first fire finds the price above the owner's line and says nothing, a later fire finds it below, and a watcher reports it."
+}

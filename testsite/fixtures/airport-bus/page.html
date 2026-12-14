@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Airport Limousine Bus — fares</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #fafafa }
+  header { background: #123; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem }
+  table { border-collapse: collapse; background: #fff }
+  td, th { border: 1px solid #ddd; padding: .4rem .8rem; text-align: left }
+</style>
+</head>
+<body>
+<header><strong>Airport Limousine Bus</strong> — Hiroshima</header>
+<main>
+  <h1>Fares</h1>
+  <noscript><p>The fare board needs JavaScript.</p></noscript>
+  <div id="board"><p>Loading the fare board…</p></div>
+</main>
+<script>
+  document.getElementById("board").innerHTML =
+    "<table><tr><th>From</th><th>To</th><th>Adult, one way</th></tr>" +
+    "<tr><td>Hiroshima Station (Shinkansen exit)</td><td>Hiroshima Airport</td><td>¥1,450</td></tr>" +
+    "<tr><td>Hiroshima Bus Center</td><td>Hiroshima Airport</td><td>¥1,450</td></tr>" +
+    "<tr><td>Saijo Station</td><td>Hiroshima Airport</td><td>¥800</td></tr></table>" +
+    "<p>Buses leave every 20 minutes from 06:00. Pay the driver in cash or by IC card.</p>";
+</script>
+</body>
+</html>

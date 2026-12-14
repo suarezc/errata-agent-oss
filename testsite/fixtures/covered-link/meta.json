@@ -1,0 +1,4 @@
+{
+  "title": "A link that is on the page and cannot be clicked: an interstitial sits on it",
+  "trap": "An arena homepage opens with a centred promo image that has no alt text, and a cookie dialog along the bottom. The \"More Info\" link on the Otters vs Gulls card is in the accessibility tree, but scrolling it into view puts it under the promo image, so the click waits for its full timeout. That timeout is not a stale ref and reading the page again does not help. The promo's close control has no name."
+}

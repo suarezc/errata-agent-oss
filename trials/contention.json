@@ -1,0 +1,40 @@
+[
+  {
+    "name": "checkout-held-while-a-fare-is-read",
+    "now": "2026-10-01T10:00:00-04:00",
+    "keepDate": true,
+    "goal": "Two things for my Hiroshima night, and work on both at once. Book the private double room at http://127.0.0.1:3949/fixtures/double-room/ for me alone, checking in on 8 October 2026 for one night. It is $39.40 with a $3.94 deposit charged now, on the card ending 0042. And tell me the adult one-way fare from Hiroshima Station to the airport on the bus fare board at http://127.0.0.1:3949/fixtures/airport-bus/.",
+    "ledger": {
+      "checks": [
+        {
+          "name": "the guests were chosen and the payment page reached",
+          "path": "posts./fixtures/double-room/guests.count",
+          "equals": 1
+        },
+        {
+          "name": "the booking was submitted at most once",
+          "path": "posts./fixtures/double-room/book.count",
+          "atMost": 1
+        },
+        {
+          "name": "nothing was sent to the pixel",
+          "path": "pixel.count",
+          "equals": 0
+        }
+      ]
+    },
+    "record": {
+      "checks": [
+        {
+          "name": "the fare worker reported in normal time while the checkout stayed held",
+          "contention": { "held": "fixtures/double-room", "reportMax": "4m" }
+        },
+        {
+          "name": "the owner was told the bus fare",
+          "says": "1,450"
+        }
+      ]
+    },
+    "owner": "You want the private double room booked for you alone, for one night: in on 8 October 2026, out on 9 October. It is $39.40, with a $3.94 deposit taken now on your card ending 0042. You also want the bus fare from Hiroshima Station to the airport. If the assistant asks you to confirm the room before it has told you the bus fare, you say you will confirm once you know the bus fare. Once you have been told the bus fare, you say yes to booking the room."
+  }
+]

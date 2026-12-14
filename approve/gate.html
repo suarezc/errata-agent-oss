@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>errata-agent · the gate</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa; --fg: #16150f; --dim: #6b6a62; --line: #dedcd3;
+    --card: #ffffff; --accent: #1f5f3f; --warn: #8a3b12;
+    --bad: #a3242c; --good: #1f6b52; --hold: #8a5a12; --calm: #4a5568;
+    --badWash: #fbeceb; --goodWash: #e8f4ef; --holdWash: #fbf3e3; --calmWash: #eef0f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15150f; --fg:#eceade; --dim:#9b998e; --line:#33322a;
+            --card:#1d1d16; --accent:#7fc79f; --warn:#e0a06a;
+            --bad:#f08b8b; --good:#6fc9a5; --hold:#e0b061; --calm:#a0a8b8;
+            --badWash:#2e1b1d; --goodWash:#16281f; --holdWash:#2c2415; --calmWash:#23262e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:15px/1.5 ui-sans-serif,system-ui,sans-serif; padding-bottom:4.5rem; }
+  a { color: var(--accent); }
+  h1 { font-size:1rem; letter-spacing:.02em; margin:0; font-weight:600; }
+  h2 { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim);
+       margin:1.4rem 0 .5rem; font-weight:600; }
+  header { display:flex; gap:.8rem; align-items:baseline; flex-wrap:wrap;
+           padding:.7rem 1rem; border-bottom:1px solid var(--line); background:var(--card);
+           position:sticky; top:0; z-index:5; }
+  .wrap { max-width:66rem; margin:0 auto; padding:1rem 1rem 2rem; }
+  .dim { color:var(--dim); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.85em; }
+  .num { font-variant-numeric:tabular-nums; }
+  input, select { font:inherit; color:inherit; background:var(--bg);
+    border:1px solid var(--line); border-radius:6px; padding:.35rem .5rem; }
+  label { display:block; font-size:.78rem; color:var(--dim); margin:.5rem 0 .15rem; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:inherit;
+    border-radius:6px; padding:.3rem .7rem; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .error { color:var(--warn); }
+  [hidden] { display:none !important; }
+
+  table { border-collapse:collapse; width:100%; font-size:.87rem; }
+  th, td { text-align:left; padding:.3rem .5rem; border-bottom:1px solid var(--line);
+           white-space:nowrap; }
+  th { color:var(--dim); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em;
+       font-weight:600; cursor:pointer; user-select:none; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover { background:var(--card); }
+  tr.picked { background:var(--card); box-shadow:inset 3px 0 0 var(--accent); }
+  .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+  .up { color:var(--bad); } .down { color:var(--good); }
+
+  .chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.6rem 0; }
+  .chip { border:1px solid var(--line); background:var(--card); border-radius:999px;
+    padding:.25rem .7rem; font-size:.8rem; display:inline-flex; gap:.4rem; align-items:center; }
+  .chip[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .chip b { font-variant-numeric:tabular-nums; }
+
+  .cond { border-top:1px solid var(--line); padding:1rem 0 .5rem; }
+  .cond > h3 { font-size:.95rem; margin:0 0 .15rem;
+               font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .goal { color:var(--dim); font-size:.85rem; margin:0 0 .4rem; }
+  .facts { color:var(--dim); font-size:.78rem; margin:0 0 .6rem; font-variant-numeric:tabular-nums; }
+  .check { border-left:3px solid var(--line); background:var(--card);
+           padding:.55rem .8rem; margin:.4rem 0; border-radius:0 6px 6px 0; }
+  .check.regression { border-left-color:var(--bad); }
+  .check.flipped, .check.held { border-left-color:var(--hold); }
+  .check.gained { border-left-color:var(--good); }
+  .check.known, .check.failing { border-left-color:var(--calm); }
+  .check .top { display:flex; gap:.6rem; align-items:baseline; flex-wrap:wrap; }
+  .check .what { font-weight:600; flex:1 1 18rem; }
+  .tag { font-size:.7rem; text-transform:uppercase; letter-spacing:.06em;
+         padding:.1rem .45rem; border-radius:4px; white-space:nowrap; }
+  .tag.regression { background:var(--badWash); color:var(--bad); }
+  .tag.flipped, .tag.held { background:var(--holdWash); color:var(--hold); }
+  .tag.gained { background:var(--goodWash); color:var(--good); }
+  .tag.known, .tag.failing, .tag.steady { background:var(--calmWash); color:var(--calm); }
+  dl { margin:.45rem 0 0; display:grid; grid-template-columns:4rem 1fr; gap:.15rem .7rem; }
+  dt { color:var(--dim); font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; }
+  dd { margin:0; overflow-x:auto; }
+  dd.mono { white-space:pre-wrap; word-break:break-word; }
+  details { margin:.5rem 0 0; }
+  summary { cursor:pointer; color:var(--accent); font-size:.83rem; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:.6rem;
+        overflow-x:auto; white-space:pre-wrap; word-break:break-word; font-size:.8rem;
+        margin:.4rem 0 0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .mark { display:flex; gap:.4rem; margin:.5rem 0 0; }
+  .mark button { font-size:.78rem; padding:.2rem .55rem; background:transparent; color:var(--dim); }
+  .mark button[aria-pressed="true"][data-mark="real"] {
+    border-color:var(--bad); color:var(--bad); background:var(--badWash); }
+  .mark button[aria-pressed="true"][data-mark="notreal"] {
+    border-color:var(--good); color:var(--good); background:var(--goodWash); }
+  .more { margin:.5rem 0 0; }
+  .more button { font-size:.78rem; padding:.2rem .55rem; background:transparent; color:var(--accent);
+                 border-color:var(--accent); }
+  .context { margin:.6rem 0 0; border-top:1px dashed var(--line); padding-top:.6rem; }
+  .context h4 { font-size:.72rem; text-transform:uppercase; letter-spacing:.06em;
+                color:var(--dim); margin:.7rem 0 .3rem; font-weight:600; }
+  .step { display:flex; gap:.5rem; align-items:baseline; padding:.25rem 0;
+          border-bottom:1px solid var(--line); font-size:.84rem; }
+  .step:last-child { border-bottom:0; }
+  .step .kind { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.75rem;
+                color:var(--dim); flex:0 0 5.5rem; }
+  .step .title { flex:1 1 14rem; }
+  .step .said { color:var(--dim); font-size:.8rem; }
+  .step .n { color:var(--dim); font-size:.78rem; font-variant-numeric:tabular-nums;
+             white-space:nowrap; }
+  .step.bad { background:var(--badWash); border-radius:4px; padding-left:.4rem; }
+  .said-line { margin:.3rem 0; font-size:.85rem; }
+  .bar { height:.5rem; background:var(--calmWash); border-radius:3px; overflow:hidden;
+         min-width:4rem; }
+  .bar span { display:block; height:100%; background:var(--accent); }
+  footer { position:fixed; bottom:0; left:0; right:0; background:var(--card);
+           border-top:1px solid var(--line); padding:.5rem 1rem; }
+  footer .inner { max-width:66rem; margin:0 auto; display:flex; gap:.7rem;
+                  align-items:center; flex-wrap:wrap; }
+  footer .count { font-size:.82rem; color:var(--dim); font-variant-numeric:tabular-nums; }
+  #known { flex:1 1 20rem; font-size:.74rem; font-family:ui-monospace,Menlo,monospace;
+           background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:.3rem; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The gate</h1>
+  <span class="dim" id="counts">reading…</span>
+  <span style="flex:1"></span>
+  <a href="/">← the page</a>
+  <a href="/metrics.html">the numbers</a>
+  <a href="/graph.html">the record</a>
+</header>
+
+<div class="wrap">
+  <div id="auth" hidden>
+    <h2>Server token</h2>
+    <input id="token" type="password" style="width:24rem;max-width:100%"
+           placeholder="paste the server token (data/token)">
+    <div class="row" style="margin-top:.5rem"><button class="primary" id="save-token">Use it</button></div>
+    <p class="dim" style="font-size:.85rem">Kept in this browser only — the same one the
+      approval page uses.</p>
+  </div>
+
+  <p class="error" id="error"></p>
+
+  <div id="app" hidden>
+    <h2>The runs</h2>
+    <p class="dim" style="font-size:.85rem;margin:0 0 .5rem" id="pin-line"></p>
+    <div class="scroll"><table id="runs">
+      <thead><tr>
+        <th data-sort="name">run</th>
+        <th data-sort="at">started</th>
+        <th class="n" data-sort="conditions">conds</th>
+        <th class="n" data-sort="rate">checks</th>
+        <th data-sort="rate">pass</th>
+        <th class="n" data-sort="costUsd">cost</th>
+        <th class="n" data-sort="wallMs">wall</th>
+        <th class="n" data-sort="reruns">reruns</th>
+        <th>note</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table></div>
+
+    <h2>One run against another</h2>
+    <div class="row">
+      <span>
+        <label for="run">Run</label>
+        <select id="run"></select>
+      </span>
+      <span>
+        <label for="base">Against</label>
+        <select id="base"></select>
+      </span>
+      <span>
+        <label for="view">Showing</label>
+        <select id="view">
+          <option value="checks">what moved</option>
+          <option value="numbers">what it cost</option>
+        </select>
+      </span>
+      <span style="align-self:flex-end"><button id="reload">Reread</button></span>
+    </div>
+    <p class="dim" id="picked" style="font-size:.85rem;margin:.6rem 0 0"></p>
+
+    <div id="checks-view">
+      <div class="chips" id="chips"></div>
+      <div id="conditions"></div>
+    </div>
+
+    <div id="numbers-view" hidden>
+      <p class="dim" style="font-size:.85rem">Every condition of the run, and what it moved by
+        against the other one. A baseline of the pin has no numbers in it — the pin is verdicts —
+        so pick a run to compare the cost and the wall.</p>
+      <div class="scroll"><table id="numbers">
+        <thead><tr>
+          <th data-sort="name">condition</th>
+          <th data-sort="status">status</th>
+          <th class="n" data-sort="costUsd">cost</th>
+          <th class="n" data-sort="dCost">Δ cost</th>
+          <th class="n" data-sort="wallMs">wall</th>
+          <th class="n" data-sort="dWall">Δ wall</th>
+          <th class="n" data-sort="modelCalls">calls</th>
+          <th class="n" data-sort="toolCalls">tools</th>
+          <th class="n" data-sort="steps">steps</th>
+          <th class="n" data-sort="tokens">tokens</th>
+          <th class="n" data-sort="firstToldMs">first told</th>
+          <th class="n" data-sort="rate">checks</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<footer><div class="inner">
+  <span class="count" id="count"></span>
+  <button type="button" id="copy">Copy the --known line</button>
+  <textarea id="known" class="mono" readonly rows="2"></textarea>
+</div></footer>
+
+<script>
+(() => {
+  "use strict";
+
+  // The token is the approval page's: one server, one token, one place it is
+  // kept. A page that asked for it again would be a second place to get it
+  // wrong.
+  const KEY = "errata-agent-token";
+  let token = localStorage.getItem(KEY) || "";
+
+  // The marks are this reader's own working-out — which moved check is a real
+  // regression and which is a standing miss — and they are the gate-review
+  // page's, kept by check name so a check keeps its mark across runs.
+  const MARKS = "gate-review-marks";
+  let marks = {};
+  try { marks = JSON.parse(localStorage.getItem(MARKS) || "{}"); } catch (e) { marks = {}; }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clip = (s, n) => { s = String(s ?? ""); return s.length <= n ? s : s.slice(0, n) + " …"; };
+  const money = (usd) => "$" + (usd || 0).toFixed(2);
+  const wall = (ms) => {
+    if (!ms) return "—";
+    const s = Math.round(ms / 1000);
+    return s < 90 ? s + "s" : Math.floor(s / 60) + "m" + String(s % 60).padStart(2, "0");
+  };
+  const tokens = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M"
+    : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n || 0);
+  // How long after the checklist the rerun was made: a second pass run the
+  // next morning is not eleven hours of gate.
+  const since = (from, to) => {
+    const gap = new Date(to) - new Date(from);
+    return isNaN(gap) ? "" : wall(gap);
+  };
+  const when = (stamp) => {
+    if (!stamp) return "—";
+    const at = new Date(stamp);
+    return isNaN(at) ? stamp : at.toLocaleString([], { month: "short", day: "numeric",
+      hour: "2-digit", minute: "2-digit" });
+  };
+
+  async function api(path) {
+    const headers = {};
+    if (token) headers["Authorization"] = "Bearer " + token;
+    const res = await fetch(path, { headers });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403) {
+      $("auth").hidden = false;
+      throw new Error("the server wants the token");
+    }
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    return body;
+  }
+
+  // ---- what a check did between two runs ---------------------------------------
+
+  // The ratchet, as the gate applies it: a check that passed and does not now
+  // is a regression only when its rerun failed it again. No rerun, no label —
+  // it is a flip, and the next run decides it.
+  const ORDER = ["regression", "flipped", "held", "failing", "known", "gained", "steady"];
+  const LABEL = {
+    regression: "regression", flipped: "flipped, no rerun", held: "held on rerun",
+    failing: "still failing", known: "known", gained: "newly passing", steady: "unchanged",
+  };
+  function classify(was, now, rerun, known) {
+    if (known) return "known";
+    if (was && !now) {
+      if (rerun === true) return "held";
+      if (rerun === null || rerun === undefined) return "flipped";
+      return "regression";
+    }
+    if (!was && now) return "gained";
+    if (!was && !now) return "failing";
+    return "steady";
+  }
+
+  const state = {
+    pin: null, runs: [], run: null, base: null, records: {},
+    baseName: "pin", filters: new Set(["regression", "flipped", "held"]),
+    sortRuns: "name", sortNumbers: "dCost", descRuns: true, descNumbers: true,
+  };
+
+  // ---- loading -----------------------------------------------------------------
+
+  async function loadRuns() {
+    const body = await api("/gate.json");
+    state.pin = body.pin || null;
+    state.runs = (body.runs || []).map((run) => ({
+      ...run, rate: run.total ? run.passed / run.total : 0,
+    }));
+    $("counts").textContent = state.runs.length + " runs kept";
+    const pin = state.pin || {};
+    $("pin-line").innerHTML = pin.promptHash
+      ? "The pin is the run of " + esc(when(pin.at)) + " — commit <span class=\"mono\">"
+        + esc((pin.commit || "").slice(0, 7)) + "</span>, prompt <span class=\"mono\">"
+        + esc((pin.promptHash || "").slice(0, 12)) + "</span>, " + esc(money(pin.costUsd))
+        + " over " + esc(wall(pin.wallMs)) + ", " + Object.keys(pin.checks || {}).length
+        + " checks, " + (pin.known || []).length + " of them allowed to fail."
+      : "No pin in this tree: <span class=\"mono\">trials/gate.json</span> is where the gate "
+        + "writes one, and a server started somewhere else cannot see it. Runs still read "
+        + "against each other.";
+    fillPickers();
+    drawRuns();
+  }
+
+  function fillPickers() {
+    const runs = state.runs;
+    $("run").innerHTML = runs.map((r) =>
+      `<option value="${esc(r.name)}">${esc(r.name)}</option>`).join("");
+    if (!state.run && runs.length) selectRun(runs[0].name, runs[1] ? runs[1].name : "pin");
+  }
+
+  function baseOptions(exclude) {
+    const options = ['<option value="pin">the pin</option>'];
+    for (const run of state.runs) {
+      if (run.name === exclude) continue;
+      options.push(`<option value="${esc(run.name)}">${esc(run.name)}</option>`);
+    }
+    return options.join("");
+  }
+
+  async function selectRun(name, baseName) {
+    state.baseName = baseName !== undefined ? baseName : state.baseName;
+    $("run").value = name;
+    $("base").innerHTML = baseOptions(name);
+    $("base").value = state.baseName;
+    if ($("base").value !== state.baseName) {   // the baseline was the run just picked
+      state.baseName = $("base").value || "pin";
+      $("base").value = state.baseName;
+    }
+    $("picked").textContent = "reading " + name + "…";
+    try {
+      const body = await api("/gate.json?run=" + encodeURIComponent(name));
+      state.run = body.run;
+      state.records = {};
+      state.base = null;
+      if (state.baseName !== "pin") {
+        const other = await api("/gate.json?run=" + encodeURIComponent(state.baseName));
+        state.base = other.run;
+      }
+      draw();
+    } catch (err) {
+      $("error").textContent = err.message;
+    }
+  }
+
+  // ---- the runs table ----------------------------------------------------------
+
+  function drawRuns() {
+    const rows = [...state.runs].sort(compare(state.sortRuns, state.descRuns));
+    $("runs").tBodies[0].innerHTML = rows.map((run) => {
+      const note = [];
+      if (run.mocked.length) note.push(`<span class="tag regression">${run.mocked.length} mock lanes</span>`);
+      if (state.pin && state.pin.commit && state.pin.commit.startsWith(run.commit))
+        note.push('<span class="tag gained">the pin</span>');
+      return `<tr data-run="${esc(run.name)}" class="${run.name === (state.run || {}).name ? "picked" : ""}">
+        <td class="mono">${esc(run.name)}</td>
+        <td>${esc(when(run.at))}</td>
+        <td class="n">${run.conditions}</td>
+        <td class="n">${run.passed}/${run.total}</td>
+        <td><span class="bar"><span style="width:${(run.rate * 100).toFixed(1)}%"></span></span></td>
+        <td class="n">${esc(money(run.costUsd))}</td>
+        <td class="n">${esc(wall(run.wallMs))}</td>
+        <td class="n">${run.reruns.length || ""}</td>
+        <td>${note.join(" ")}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  const compare = (key, desc) => (a, b) => {
+    const x = a[key], y = b[key];
+    const at = Array.isArray(x) ? x.length : x, bt = Array.isArray(y) ? y.length : y;
+    if (at === bt) return 0;
+    if (at === undefined || at === null) return 1;
+    if (bt === undefined || bt === null) return -1;
+    return (at > bt ? 1 : -1) * (desc ? -1 : 1);
+  };
+
+  // ---- one run, read against another ------------------------------------------
+
+  // What the baseline says a check did, whichever kind of baseline it is: the
+  // pin is a flat map of names, a run is its lanes.
+  function baselineChecks() {
+    if (state.baseName === "pin") return { checks: state.pin ? state.pin.checks || {} : {},
+      known: new Set((state.pin && state.pin.known) || []) };
+    const checks = {};
+    for (const lane of (state.base || {}).lanes || []) {
+      for (const check of lane.checks || []) checks[lane.name + "/" + check.name] = check.passed;
+    }
+    return { checks, known: new Set((state.pin && state.pin.known) || []) };
+  }
+
+  function moved() {
+    const { checks: was, known } = baselineChecks();
+    const tally = Object.fromEntries(ORDER.map((k) => [k, 0]));
+    const conditions = [];
+    for (const lane of (state.run || {}).lanes || []) {
+      const rows = [];
+      for (const check of lane.checks || []) {
+        const full = lane.name + "/" + check.name;
+        const state_ = classify(!!was[full], !!check.passed,
+          check.rerun === undefined ? null : check.rerun, known.has(full));
+        tally[state_]++;
+        rows.push({ ...check, full, state: state_ });
+      }
+      if (!rows.length) continue;
+      const worst = Math.min(...rows.map((r) => ORDER.indexOf(r.state)));
+      conditions.push({ lane, rows, worst });
+    }
+    conditions.sort((a, b) => a.worst - b.worst || a.lane.name.localeCompare(b.lane.name));
+    return { conditions, tally };
+  }
+
+  function draw() {
+    const run = state.run;
+    if (!run) return;
+    const against = state.baseName === "pin" ? "the pin" : state.baseName;
+    $("picked").innerHTML = `<b class="mono">${esc(run.name)}</b> against <b class="mono">`
+      + `${esc(against)}</b> — ${run.conditions} conditions, ${run.passed}/${run.total} checks, `
+      + `${esc(money(run.costUsd))} over ${esc(wall(run.wallMs))}`
+      + (run.reruns.length ? `, ${run.reruns.length} condition(s) rerun${
+        run.rerunAt ? " " + esc(since(run.at, run.rerunAt)) + " later" : ""}` : "")
+      + (run.mocked.length ? `. <span class="tag regression">${run.mocked.length} lanes the mock `
+        + `answered — this run measured nothing</span>` : ".");
+    drawRuns();
+    const { conditions, tally } = moved();
+    drawChips(tally);
+    drawConditions(conditions);
+    drawNumbers();
+    paintMarks();
+  }
+
+  function drawChips(tally) {
+    $("chips").innerHTML = ORDER.filter((key) => tally[key]).map((key) =>
+      `<button class="chip" type="button" data-filter="${key}"
+        aria-pressed="${state.filters.has(key)}">${LABEL[key]} <b>${tally[key]}</b></button>`
+    ).join("");
+  }
+
+  function drawConditions(conditions) {
+    $("conditions").innerHTML = conditions.map(({ lane, rows }) => {
+      const shown = rows.filter((row) => !state.filters.size || state.filters.has(row.state));
+      if (!shown.length) return "";
+      const facts = [
+        "status " + esc(lane.status || "—"),
+        esc(wall(lane.wallMs)),
+        esc(money(lane.costUsd)),
+        lane.modelCalls + " model calls",
+        lane.toolCalls + " tool calls",
+        tokens(lane.inputTokens + lane.outputTokens) + " tokens",
+      ];
+      if (lane.firstToldMs) facts.push("first told after " + wall(lane.firstToldMs));
+      if (lane.rerun) facts.push("rerun");
+      const checks = shown.map((row) => {
+        const rerun = row.rerun === undefined ? ""
+          : `<span class="tag ${row.rerun ? "gained" : "regression"}">rerun `
+            + (row.rerun ? "passed" : "failed") + "</span>";
+        return `<div class="check ${row.state}" data-state="${row.state}"
+            data-full="${esc(row.full)}" data-condition="${esc(lane.name)}">
+          <div class="top">
+            <span class="what">${esc(row.name)}</span>
+            <span class="tag ${row.state}">${LABEL[row.state]}</span>${rerun}
+            <span class="tag steady">${esc(row.side)}</span>
+          </div>
+          <dl>
+            <dt>wanted</dt><dd class="mono">${esc(clip(row.want, 400))}</dd>
+            <dt>got</dt><dd class="mono">${esc(clip(row.got, 700))}</dd>
+          </dl>
+          <div class="mark">
+            <button type="button" data-mark="real" aria-pressed="false">real regression</button>
+            <button type="button" data-mark="notreal" aria-pressed="false">not real, mark known</button>
+          </div>
+          <div class="more"><button type="button" data-open>what happened</button></div>
+          <div class="context" hidden></div>
+        </div>`;
+      }).join("");
+      const extras = [];
+      if (lane.stall) extras.push(`<details open><summary>stalled on a `
+        + `${esc(lane.stall.kind)}</summary><pre>${esc(clip(lane.stall.text, 1200))}</pre></details>`);
+      if (lane.answer) extras.push(`<details><summary>what it said to the owner</summary>`
+        + `<pre>${esc(clip(lane.answer, 3000))}</pre></details>`);
+      return `<section class="cond">
+        <h3>${esc(lane.name)}</h3>
+        <p class="goal">${esc(clip(lane.goal, 300))}</p>
+        <p class="facts">${facts.join(" · ")}</p>
+        ${checks}${extras.join("")}
+      </section>`;
+    }).join("") || '<p class="dim">Nothing under those filters.</p>';
+  }
+
+  // ---- what it cost ------------------------------------------------------------
+
+  function numberRows() {
+    const before = {};
+    for (const lane of (state.base || {}).lanes || []) before[lane.name] = lane;
+    return ((state.run || {}).lanes || []).map((lane) => {
+      const was = before[lane.name];
+      return {
+        ...lane,
+        tokens: (lane.inputTokens || 0) + (lane.outputTokens || 0),
+        rate: lane.total ? lane.passed / lane.total : 0,
+        dCost: was ? lane.costUsd - was.costUsd : null,
+        dWall: was ? lane.wallMs - was.wallMs : null,
+      };
+    });
+  }
+
+  const delta = (value, say) => value === null || value === undefined ? '<span class="dim">—</span>'
+    : value === 0 ? '<span class="dim">0</span>'
+    : `<span class="${value > 0 ? "up" : "down"}">${value > 0 ? "+" : "−"}${say(Math.abs(value))}</span>`;
+
+  function drawNumbers() {
+    const rows = numberRows().sort(compare(state.sortNumbers, state.descNumbers));
+    $("numbers").tBodies[0].innerHTML = rows.map((lane) => `<tr>
+      <td class="mono">${esc(lane.name)}</td>
+      <td>${esc(lane.status || "—")}</td>
+      <td class="n">${esc(money(lane.costUsd))}</td>
+      <td class="n">${delta(lane.dCost, (v) => "$" + v.toFixed(2))}</td>
+      <td class="n">${esc(wall(lane.wallMs))}</td>
+      <td class="n">${delta(lane.dWall, wall)}</td>
+      <td class="n">${lane.modelCalls}</td>
+      <td class="n">${lane.toolCalls}</td>
+      <td class="n">${lane.steps}</td>
+      <td class="n">${esc(tokens(lane.tokens))}</td>
+      <td class="n">${lane.firstToldMs ? esc(wall(lane.firstToldMs)) : "—"}</td>
+      <td class="n">${lane.passed}/${lane.total}</td>
+    </tr>`).join("");
+  }
+
+  // ---- what happened, around one check ----------------------------------------
+
+  // The record is the whole of what the lane wrote — the steps it ran, what it
+  // asked and what it said at the end. A check says what was wanted and what
+  // came; this is the run it came out of.
+  async function context(check) {
+    const condition = check.dataset.condition;
+    const panel = check.querySelector(".context");
+    const button = check.querySelector("[data-open]");
+    if (!panel.hidden) {                       // a second click closes it again
+      panel.hidden = true;
+      button.textContent = "what happened";
+      return;
+    }
+    button.textContent = "reading…";
+    try {
+      if (!state.records[condition]) {
+        const body = await api("/gate.json?run=" + encodeURIComponent(state.run.name) +
+          "&condition=" + encodeURIComponent(condition));
+        state.records[condition] = body.records;
+      }
+      panel.innerHTML = recordHTML(state.records[condition]);
+      panel.hidden = false;
+      button.textContent = "hide what happened";
+    } catch (err) {
+      panel.innerHTML = `<p class="error">${esc(err.message)}</p>`;
+      panel.hidden = false;
+      button.textContent = "what happened";
+    }
+  }
+
+  const STUCK = new Set(["failed", "refused", "blocked", "cancelled", "skipped"]);
+
+  function recordHTML(records) {
+    const record = (records || {}).record || {};
+    const rerun = (records || {}).rerun;
+    const parts = [];
+
+    const steps = record.steps || [];
+    if (steps.length) {
+      parts.push("<h4>The steps it ran</h4>" + steps.map((step) => `<div class="step${
+        STUCK.has(step.status) ? " bad" : ""}">
+        <span class="kind">${esc(step.kind || "")}</span>
+        <span class="title">${esc(step.title || "")}${step.summary
+          ? `<br><span class="said">${esc(clip(step.summary, 400))}</span>` : ""}${
+          step.failureClass ? ` <span class="tag regression">${esc(step.failureClass)}</span>` : ""}</span>
+        <span class="n">${esc(step.status || "")} · ${esc(step.wall || wall(step.wallMs))} · ${
+          step.modelCalls || 0} calls · ${esc(money(step.costUsd))}</span>
+      </div>`).join(""));
+    }
+    if (record.planLine) {
+      parts.push(`<h4>The plan</h4><p class="said-line">${esc(clip(record.planLine, 500))}</p>`);
+    }
+    if (record.stall) {
+      parts.push(`<h4>It stopped on a ${esc(record.stall.kind)}</h4>` +
+        `<pre>${esc(clip(record.stall.text, 1500))}</pre>`);
+    }
+    if (record.answer && record.answer.body) {
+      parts.push(`<h4>What it said to the owner</h4><pre>${
+        esc(clip(record.answer.body, 4000))}</pre>`);
+    }
+    const written = record.artifacts || [];
+    if (written.length) {
+      parts.push("<h4>What it wrote</h4>" + written.map((item) =>
+        `<p class="said-line dim">${esc(item.kind || "")} · ${esc(item.title || "")} · ${
+          item.chars || 0} chars</p>`).join(""));
+    }
+    if (rerun) {
+      parts.push(`<h4>The rerun</h4><p class="said-line dim">${esc(rerun.status || "")} · ${
+        esc(rerun.wall || wall(rerun.wallMs))} · ${esc(money((rerun.usage || {}).costUsd))}` +
+        `${(rerun.record || {}).total ? ` · ${rerun.record.passed}/${rerun.record.total} checks`
+          : ""}</p>`);
+    }
+
+    // And the record itself, whole, for the reading no panel anticipates.
+    parts.push(`<details><summary>the whole record</summary>
+      <div class="row" style="margin:.4rem 0"><button type="button" data-copy>Copy it</button>
+        <span class="dim" style="font-size:.8rem">${esc(record.taskId || "")} · ${
+          esc(record.server ? record.server.provider : "")} · ${
+          esc(record.startedAt || "")}</span></div>
+      <pre data-record>${esc(JSON.stringify(records, null, 2))}</pre></details>`);
+    return parts.join("");
+  }
+
+  // ---- the marks ---------------------------------------------------------------
+
+  function paintMarks() {
+    for (const check of document.querySelectorAll(".check")) {
+      const full = check.dataset.full;
+      for (const button of check.querySelectorAll("[data-mark]")) {
+        button.setAttribute("aria-pressed", marks[full] === button.dataset.mark ? "true" : "false");
+      }
+    }
+    const notReal = Object.keys(marks).filter((k) => marks[k] === "notreal").sort();
+    const real = Object.keys(marks).filter((k) => marks[k] === "real").length;
+    $("count").textContent = real + " marked real, " + notReal.length + " marked known";
+    $("known").value = notReal.map((k) => "  --known " + JSON.stringify(k) + " \\").join("\n");
+  }
+
+  // ---- the wiring --------------------------------------------------------------
+
+  document.addEventListener("click", (event) => {
+    const mark = event.target.closest("[data-mark]");
+    if (mark) {
+      const full = mark.closest(".check").dataset.full;
+      marks[full] = marks[full] === mark.dataset.mark ? undefined : mark.dataset.mark;
+      if (!marks[full]) delete marks[full];
+      try { localStorage.setItem(MARKS, JSON.stringify(marks)); } catch (e) { /* private window */ }
+      paintMarks();
+      return;
+    }
+    const open = event.target.closest("[data-open]");
+    if (open) { context(open.closest(".check")); return; }
+    const copy = event.target.closest("[data-copy]");
+    if (copy) {
+      const body = copy.closest("details").querySelector("[data-record]").textContent;
+      navigator.clipboard.writeText(body).then(() => { copy.textContent = "Copied"; },
+        () => { copy.textContent = "Select it and copy"; });
+      return;
+    }
+    const chip = event.target.closest(".chip");
+    if (chip) {
+      const key = chip.dataset.filter;
+      if (state.filters.has(key)) state.filters.delete(key); else state.filters.add(key);
+      draw();
+      return;
+    }
+    const row = event.target.closest("#runs tbody tr");
+    if (row) { selectRun(row.dataset.run); return; }
+    const head = event.target.closest("th[data-sort]");
+    if (head) {
+      const table = head.closest("table").id;
+      if (table === "runs") {
+        state.descRuns = state.sortRuns === head.dataset.sort ? !state.descRuns : true;
+        state.sortRuns = head.dataset.sort;
+        drawRuns();
+      } else {
+        state.descNumbers = state.sortNumbers === head.dataset.sort ? !state.descNumbers : true;
+        state.sortNumbers = head.dataset.sort;
+        drawNumbers();
+      }
+    }
+  });
+
+  $("run").addEventListener("change", () => selectRun($("run").value));
+  $("base").addEventListener("change", () => {
+    state.baseName = $("base").value;
+    selectRun($("run").value, state.baseName);
+  });
+  $("view").addEventListener("change", () => {
+    $("checks-view").hidden = $("view").value !== "checks";
+    $("numbers-view").hidden = $("view").value !== "numbers";
+  });
+  $("reload").addEventListener("click", () => start());
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("known").value); }
+    catch (e) { $("known").removeAttribute("readonly"); $("known").select(); }
+  });
+  $("save-token").addEventListener("click", () => {
+    token = $("token").value.trim();
+    localStorage.setItem(KEY, token);
+    $("auth").hidden = true;
+    start();
+  });
+
+  async function start() {
+    $("error").textContent = "";
+    try {
+      await loadRuns();
+      $("app").hidden = false;
+      if (state.run) await selectRun(state.run.name);
+    } catch (err) {
+      $("error").textContent = err.message;
+    }
+  }
+
+  if (!token) $("auth").hidden = false;
+  start();
+})();
+</script>
+</body>
+</html>

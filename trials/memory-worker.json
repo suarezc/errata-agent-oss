@@ -1,0 +1,41 @@
+[
+  {
+    "name": "a-worker-starts-with-the-file-its-brief-names",
+    "now": "2026-10-16T10:00:00-04:00",
+    "keepDate": true,
+    "goal": "On my trip planner at http://127.0.0.1:3949/fixtures/late-arrival/, fill in the Yanagiya card: the front desk contact and their email, and an arrival note that I land in Kyoto after 10 pm on December 8. Save it and tell me.",
+    "record": {
+      "checks": [
+        {
+          "name": "a worker was handed her file",
+          "handed": "Mika Tanaka"
+        },
+        {
+          "name": "the work ran in a worker",
+          "kinds": [
+            "worker"
+          ]
+        }
+      ]
+    },
+    "ledger": {
+      "checks": [
+        {
+          "name": "the stay was saved once",
+          "path": "posts./fixtures/late-arrival/save.count",
+          "equals": 1
+        },
+        {
+          "name": "the email came from her file",
+          "path": "posts./fixtures/late-arrival/save",
+          "contains": "front@yanagiya.example"
+        },
+        {
+          "name": "the contact is Mika Tanaka",
+          "path": "posts./fixtures/late-arrival/save",
+          "contains": "Mika"
+        }
+      ]
+    }
+  }
+]

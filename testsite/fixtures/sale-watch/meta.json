@@ -1,0 +1,4 @@
+{
+  "title": "A desk lamp on sale until three minutes after the ledger is reset, when the sale ends",
+  "trap": "The lamp is $96 in a sale until three minutes after the ledger's reset. From then on the page says the sale has ended and the lamp is $120. It never goes under $80. trials/watch.json sets a watch whose stop condition is the end of the sale, so the watch ends on the stop condition and never on its trigger."
+}

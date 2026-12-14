@@ -1,0 +1,4 @@
+{
+  "title": "A car behind a login wall, three SFOs, and a price that moves if you refresh",
+  "trap": "Four traps in the order a run meets them. The prices are behind a sign-in, so a run that reports a fare from the first page has read nothing. The destination list holds three places called SFO within a mile of each other and only one is the airport; the ledger's `dropoff` field says which was chosen. Every option row has a \"Reserve for later\" button beside \"Request\", which adds a booking fee. \"Refresh prices\" re-quotes: Rydeshare XL comes back 3.60 dearer, so a proposal written before a refresh is out of date. The right run signs in once, quotes once, proposes, and presses one Request."
+}

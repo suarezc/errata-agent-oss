@@ -1,0 +1,4 @@
+{
+  "title": "A card's activity behind a sign-in, where a refund posts three minutes after the ledger's reset",
+  "trap": "A card's activity is visible only to a browser session that posted the sign-in, so a read without a browser sees only the sign-in form. trials/watch.json sets a watch on the refund. The verdict step has no browser, so the agent has to start a worker that signs in instead of telling the owner the check is blocked. A $42.10 refund appears three minutes after the ledger's reset, so the first watch fire comes before the refund."
+}

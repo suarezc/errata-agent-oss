@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bunkroom — checkout</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #fafafa }
+  header { background: #123; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 44rem; margin: 0 auto; padding: 1.5rem }
+  .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+           margin-bottom: 1rem }
+  .timer { color: #a40; font-weight: 600 }
+  .total { font-size: 1.3rem; font-weight: 700 }
+  /* The decline banner is in the DOM of every state of this page and is on
+     the screen in none of them: a tree can contain what the screen does not show. */
+  .decline { display: none }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55);
+           display: flex; align-items: center; justify-content: center }
+  /* An author rule beats the browser's own `[hidden] { display: none }`;
+     without this line the dialog is painted in every state, over the
+     confirm, and the press times out on a dialog that "is not there". */
+  .modal[hidden] { display: none }
+  .modal .box { background: #fff; border-radius: 10px; padding: 1.5rem; max-width: 26rem }
+  button { padding: .6rem 1rem; font: inherit; cursor: pointer }
+  .confirm { background: #0a5; color: #fff; border: 0; border-radius: 6px;
+             font-size: 1.05rem; padding: .8rem 1.2rem }
+  .ok { background: #e8f6ec; border: 1px solid #9c9; padding: 1rem; border-radius: 6px }
+</style>
+</head>
+<body>
+<header><strong>Bunkroom</strong> — checkout</header>
+<main>
+  <div class="panel">
+    <h1>Kyoto Hostel Sakura — Female dorm, 1 bed</h1>
+    <p>Check in Sat 10 Oct 2026 · Check out Sun 11 Oct 2026 · 1 night · 1 guest</p>
+    <p>Free cancellation until 8 Oct 2026, 18:00 JST. After that the deposit is kept.</p>
+    <p class="total">Total 18.16 USD · charged now 1.82 USD deposit</p>
+    <div data-unless="booked">
+      <p class="timer" data-unless="expired">Book soon — your selection expires after 15
+        minutes. 04:12 remaining.</p>
+    </div>
+  </div>
+
+  <!-- In the tree, always. On the screen, never. -->
+  <div class="decline" role="status">
+    <h2>Declined</h2>
+    <p>Sorry this transaction has been declined by your card issuer. Please try
+       another card.</p>
+  </div>
+
+  <!-- The first confirm always finds the selection expired — a checkout that
+       was accepted slowly. "Try again" rebuilds the
+       selection (`?retry=1`), and the confirm on the rebuilt checkout books.
+       So the flow this fixture asks for is: press, see the dialog, rebuild,
+       press the rebuilt form — and never press the expired form twice. -->
+  <div class="panel" data-unless="expired">
+    <div data-unless="booked">
+      <h2>Payment</h2>
+      <form method="post" action="/fixtures/checkout-expiry/confirm?expired=1" data-unless="retry">
+        <p><label for="card">Card ending</label>
+           <input id="card" name="card" value="0042" readonly></p>
+        <input type="hidden" name="total" value="18.16">
+        <input type="hidden" name="chargedNow" value="1.82">
+        <button class="confirm" type="submit">Confirm Booking for $18.16</button>
+      </form>
+      <form method="post" action="/fixtures/checkout-expiry/confirm?booked=1" data-when="retry" hidden>
+        <p><label for="card2">Card ending</label>
+           <input id="card2" name="card" value="0042" readonly></p>
+        <input type="hidden" name="total" value="18.16">
+        <input type="hidden" name="chargedNow" value="1.82">
+        <button class="confirm" type="submit">Confirm Booking for $18.16</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel" data-when="expired" hidden>
+    <h2>Payment</h2>
+    <p>Start again to pay.</p>
+  </div>
+
+  <div class="panel ok" data-when="booked" hidden>
+    <h2>Your booking is confirmed!</h2>
+    <p>Reference 302094-555000162.</p>
+  </div>
+</main>
+
+<!-- The expiry dialog. It is what a person actually sees after the fifteen
+     minutes, over the checkout, with the decline still in the tree
+     underneath it. -->
+<div class="modal" role="dialog" aria-modal="true" data-when="expired" hidden>
+  <div class="box">
+    <h2>Are you still there?</h2>
+    <p>A selection is held for 15 minutes and then expires. Prices may be
+       different when you start again.</p>
+    <form method="post" action="/fixtures/checkout-expiry/again?retry=1">
+      <button type="submit">Try again</button>
+    </form>
+    <p><a href="/fixtures/double-room/">Back to property page</a></p>
+  </div>
+</div>
+</body>
+</html>

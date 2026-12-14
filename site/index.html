@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A personal agent you text. It searches, drives a browser, reads your calendar and mail, and writes down everything it does. Open source, MIT.">
+<title>errata-agent</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column; the hero sets a text thread beside the record lines it produced. */
+:root {
+  --paper: #f2f4f7;
+  --sheet: #ffffff;
+  --ink: #16202c;
+  --ink-soft: #4c5a6b;
+  --rule: #d3d9e1;
+  --mark: #ffd84a;
+  --mark-ink: #16202c;
+  --link: #1b57b5;
+  --mine: #1b57b5;
+  --mine-ink: #ffffff;
+  --theirs: #e4e8ee;
+  --code-bg: #16202c;
+  --code-ink: #e8edf3;
+  --warn: #a8480f;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #10161d; --sheet: #18212b; --ink: #e8edf3; --ink-soft: #9eabba;
+    --rule: #2c3846; --mark: #ffd84a; --mark-ink: #16202c; --link: #8ab8ff;
+    --mine: #2f6fd0; --mine-ink: #ffffff; --theirs: #25303c;
+    --code-bg: #0b1016; --code-ink: #e8edf3; --warn: #f0a36b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #10161d; --sheet: #18212b; --ink: #e8edf3; --ink-soft: #9eabba;
+  --rule: #2c3846; --mark: #ffd84a; --mark-ink: #16202c; --link: #8ab8ff;
+  --mine: #2f6fd0; --mine-ink: #ffffff; --theirs: #25303c;
+  --code-bg: #0b1016; --code-ink: #e8edf3; --warn: #f0a36b; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--body); font-size: 17px; line-height: 1.6;
+}
+.wrap {
+  max-width: 62rem; margin: 0 auto; padding-block: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: var(--link); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+code, pre, .mono { font-family: var(--mono); font-size: 0.86em; }
+p code, li code, td code { background: var(--theirs); padding: 0.08em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.12; margin: 0; }
+h2 { font-size: clamp(1.6rem, 3.6vw, 2.2rem); font-weight: 700; }
+h3 { font-size: 1.1rem; font-weight: 700; }
+p { margin: 0; }
+.prose { max-width: 40rem; display: grid; gap: 0.9rem; }
+mark { background: var(--mark); color: var(--mark-ink); padding: 0 0.18em; border-radius: 3px; }
+
+.top { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: baseline; justify-content: space-between; padding-block: 1.25rem; }
+.name { font-family: var(--mono); font-weight: 500; font-size: 1rem; }
+.top nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.95rem; }
+
+.hero { display: grid; gap: 2.5rem; padding-block: 2rem 3.5rem; }
+.hero h1 { font-size: clamp(2.3rem, 7vw, 4.4rem); font-weight: 700; letter-spacing: -0.02em; max-width: 14ch; }
+.hero .lede { font-size: 1.15rem; max-width: 38rem; color: var(--ink-soft); }
+.hero .lede strong { color: var(--ink); font-weight: 600; }
+.hero-head { display: grid; gap: 1.2rem; }
+.cta { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.btn { display: inline-block; font: 600 1rem var(--body); padding: 0.65rem 1.1rem; border-radius: 8px; text-decoration: none; border: 2px solid var(--ink); color: var(--ink); background: transparent; }
+.btn.solid { background: var(--ink); color: var(--paper); }
+
+.pair { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.25rem; align-items: start; }
+.pane { min-width: 0; }
+.pane-label { font: 500 0.75rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 0.6rem; }
+.thread { display: grid; gap: 0.5rem; }
+.msg { max-width: 92%; padding: 0.55rem 0.8rem; border-radius: 14px; font-size: 0.95rem; line-height: 1.4; }
+.msg.owner { justify-self: end; background: var(--mine); color: var(--mine-ink); border-bottom-right-radius: 4px; }
+.msg.agent { justify-self: start; background: var(--theirs); color: var(--ink); border-bottom-left-radius: 4px; }
+.record { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; overflow-x: auto; }
+.record table { border-collapse: collapse; width: 100%; font: 400 0.8rem/1.45 var(--mono); font-variant-numeric: tabular-nums; }
+.record td { padding: 0.36rem 0.7rem; border-top: 1px solid var(--rule); white-space: nowrap; vertical-align: top; }
+.record tr:first-child td { border-top: 0; }
+.record td.n { color: var(--ink-soft); text-align: right; }
+.record td.what { white-space: normal; min-width: 14rem; color: var(--ink-soft); }
+.record tr.stop td.kind { background: var(--mark); color: var(--mark-ink); }
+.note { font-size: 0.85rem; color: var(--ink-soft); margin-top: 0.6rem; }
+
+section { padding-block: 3rem; border-top: 1px solid var(--rule); display: grid; gap: 1.6rem; }
+.does { display: grid; grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr)); gap: 1.4rem 2rem; }
+.does div { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.does p { color: var(--ink-soft); font-size: 0.97rem; }
+.does .tools { font: 400 0.78rem var(--mono); color: var(--ink-soft); overflow-wrap: anywhere; }
+
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+.box { background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; padding: 0.9rem; display: grid; gap: 0.35rem; align-content: start; min-width: 0; }
+.box b { font-family: var(--display); font-size: 1.02rem; }
+.box span { font-size: 0.88rem; color: var(--ink-soft); }
+.box .path { font: 400 0.74rem var(--mono); overflow-wrap: anywhere; }
+.under { grid-column: 1 / -1; background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.under span { color: var(--paper); opacity: 0.8; }
+
+.codeblock { position: relative; background: var(--code-bg); color: var(--code-ink); border-radius: 8px; }
+.codeblock pre { margin: 0; padding: 1rem 1.1rem; overflow-x: auto; line-height: 1.55; }
+.codeblock .c { opacity: 0.6; }
+.copy { position: absolute; top: 0.5rem; right: 0.5rem; font: 500 0.75rem var(--mono); background: transparent; color: var(--code-ink); border: 1px solid currentColor; border-radius: 6px; padding: 0.25rem 0.55rem; cursor: pointer; opacity: 0.8; }
+.copy:hover { opacity: 1; }
+
+.tablewrap { overflow-x: auto; }
+table.parts { border-collapse: collapse; width: 100%; font-size: 0.95rem; min-width: 30rem; }
+table.parts th { text-align: left; font: 500 0.75rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); padding: 0 0.9rem 0.5rem 0; }
+table.parts td { padding: 0.6rem 0.9rem 0.6rem 0; border-top: 1px solid var(--rule); vertical-align: top; }
+table.parts td:first-child { font-weight: 600; white-space: nowrap; }
+.three { display: grid; gap: 2.2rem; }
+.three > div { display: grid; gap: 0.8rem; min-width: 0; }
+
+.know { display: grid; gap: 0; border-top: 1px solid var(--rule); }
+.know > div { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 0.4rem 2rem; padding-block: 1rem; border-bottom: 1px solid var(--rule); }
+.know b { color: var(--warn); }
+.know p { color: var(--ink-soft); font-size: 0.97rem; }
+
+footer { border-top: 1px solid var(--rule); padding-block: 2rem 3rem; font-size: 0.9rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: space-between; }
+
+@media (max-width: 46rem) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .know > div { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <span class="name">errata-agent</span>
+    <nav aria-label="Sections">
+      <a href="#does">What it does</a>
+      <a href="#works">How it works</a>
+      <a href="#run">Run it</a>
+      <a href="#know">Before you run it</a>
+      <a href="https://github.com/suarezc/errata-agent-oss">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="hero-head">
+      <h1>A personal agent you text. It <mark>writes down</mark> everything it does.</h1>
+      <p class="lede">You send a message. The agent searches, reads pages, drives a browser, reads your calendar and mail, and replies. <strong>Its prompt tells it to get your yes before it spends money or writes to another person.</strong> One Go binary, one process per person, MIT licensed.</p>
+      <div class="cta">
+        <a class="btn solid" href="#run">Run it in three commands</a>
+        <a class="btn" href="https://github.com/suarezc/errata-agent-oss">Read the source</a>
+      </div>
+    </div>
+
+    <div>
+      <div class="pair">
+        <div class="pane">
+          <div class="pane-label">What you see</div>
+          <div class="thread">
+            <div class="msg owner">book the 9:30 show friday, two seats</div>
+            <div class="msg agent">Two seats for Friday 9:30pm are $86.00 on your Visa ending 4242. Book them?</div>
+            <div class="msg owner">yes</div>
+            <div class="msg agent">Booked. The confirmation is in your mail and Friday 9:30pm is on your calendar.</div>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-label">What the record holds</div>
+          <div class="record">
+            <table>
+              <tr><td class="n">1</td><td class="kind">message in</td><td class="what">book the 9:30 show friday, two seats</td></tr>
+              <tr><td class="n">2</td><td class="kind">web</td><td class="what">searched for the venue's own booking page</td></tr>
+              <tr><td class="n">3</td><td class="kind">browser_open</td><td class="what">opened the booking page, chose Friday 9:30pm, two seats</td></tr>
+              <tr><td class="n">4</td><td class="kind">vault_list</td><td class="what">one card on file: Visa ending 4242</td></tr>
+              <tr class="stop"><td class="n">5</td><td class="kind">ask</td><td class="what">stopped before paying and asked you</td></tr>
+              <tr><td class="n">6</td><td class="kind">message in</td><td class="what">yes</td></tr>
+              <tr><td class="n">7</td><td class="kind">vault_fill</td><td class="what">typed the card into the payment form on that site</td></tr>
+              <tr><td class="n">8</td><td class="kind">calendar_add</td><td class="what">Friday 9:30pm, on your calendar</td></tr>
+              <tr><td class="n">9</td><td class="kind">tell</td><td class="what">Booked. The confirmation is in your mail…</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="note">An illustration with invented details. The tool names are the agent's real ones. The real record also keeps every model turn word for word.</p>
+    </div>
+  </div>
+
+  <section id="does">
+    <h2>What it does</h2>
+    <div class="does">
+      <div><h3>Finds things out</h3><p>Searches the web, opens pages and reads them as text. It also searches its own record of past work.</p><span class="tools">web · open · search_record</span></div>
+      <div><h3>Uses websites for you</h3><p>Drives a real browser: clicks, fills forms, signs in, uploads files. You can watch the screen and take over.</p><span class="tools">browser_open · click · fill · look</span></div>
+      <div><h3>Reads calendar and mail</h3><p>Connects to a Google account you approve. It reads and searches, adds events, drafts and sends mail.</p><span class="tools">calendar_events · mail_search · mail_draft</span></div>
+      <div><h3>Stops and asks</h3><p>Its prompt tells it to stop before a payment, or a message to someone else, and wait for your yes. Your answer is written down beside the question.</p><span class="tools">ask · request_from_owner</span></div>
+      <div><h3>Works on several things at once</h3><p>It hands pieces of work to up to four workers and keeps talking to you. One worker at a time has the signed-in browser, and the others read with copies.</p><span class="tools">spawn · steer · dismiss</span></div>
+      <div><h3>Comes back later</h3><p>Sets a time to wake up and check something: a refund, a price, a reminder. It keeps a list of what it still owes you.</p><span class="tools">wake · owe · settle</span></div>
+      <div><h3>Remembers</h3><p>Keeps documents about the people, trips and projects you mention, and rewrites its notes each day from the record.</p><span class="tools">standing_list · read</span></div>
+      <div><h3>Holds your logins</h3><p>You type a password or card into a page the server serves, never into a message. A login fills only on the site it was saved for.</p><span class="tools">vault_list · vault_fill</span></div>
+      <div><h3>Connects to other tools</h3><p>Signs in to remote MCP servers and calls their tools. It can also be given a Linux machine of its own to run commands on.</p><span class="tools">mcp_connect · mcp_call · bash</span></div>
+    </div>
+  </section>
+
+  <section id="works">
+    <h2>How it works</h2>
+    <div class="prose">
+      <p>The main agent and each worker run the same loop. A message arrives, the model takes a turn, the turn calls tools, and the results go back to the model until it has something to tell you. Every step of that is appended to the record before the next one starts.</p>
+    </div>
+    <div class="flow">
+      <div class="box"><b>Channels</b><span>HTTP, WhatsApp or iMessage.</span><span class="path">internal/channel</span></div>
+      <div class="box"><b>The loop</b><span>Takes model turns and runs the tool calls in them.</span><span class="path">internal/runner</span></div>
+      <div class="box"><b>Models</b><span>Any OpenAI-compatible endpoint, Anthropic, or OpenAI's Responses API.</span><span class="path">internal/model</span></div>
+      <div class="box"><b>Tools</b><span>Web, browser, calendar, mail, vault, workers, wakes.</span><span class="path">internal/tools</span></div>
+      <div class="box under"><b>The record</b><span>Append-only events in a SQLite file, plus a log of every model turn. The agent can query it with SQL, and so can you.</span><span class="path">internal/store · internal/turnlog</span></div>
+    </div>
+    <div class="prose">
+      <p>The prompts are plain Markdown files in <code>prompts/</code>, embedded in the binary. The tool descriptions the model reads are in <code>internal/prompts/schema</code>, and a test pins them by hash so a change is never an accident.</p>
+    </div>
+  </section>
+
+  <section id="run">
+    <h2>Run it</h2>
+    <div class="prose">
+      <p>You need Linux, Go 1.27 and <code>git</code>. No C compiler, no database server, no messaging account.</p>
+    </div>
+    <div class="codeblock">
+      <button class="copy" id="copy-build" type="button" data-copy="code-build">Copy</button>
+<pre id="code-build"><code>make build
+cp .env.example .env    <span class="c"># then edit it: a token and one model provider</span>
+make serve              <span class="c"># reads .env, listens on port 3839</span></code></pre>
+    </div>
+    <div class="prose">
+      <p>Send a message and read the reply over HTTP:</p>
+    </div>
+    <div class="codeblock">
+      <button class="copy" id="copy-curl" type="button" data-copy="code-curl">Copy</button>
+<pre id="code-curl"><code>TOKEN=the-token-in-your-.env
+
+curl -s -X POST http://127.0.0.1:3839/messages \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"text":"what is on the front page of example.com?"}'
+
+curl -s -H "Authorization: Bearer $TOKEN" \
+  'http://127.0.0.1:3839/events?type=channel.outbound&amp;limit=5'</code></pre>
+    </div>
+    <div class="prose">
+      <p>With no model provider set, the server answers from the scripted mock the tests use, and says so when it starts. <code>http://127.0.0.1:3839/</code> is a page that takes the token, starts tasks and shows their threads.</p>
+    </div>
+
+    <div class="three">
+      <div>
+        <h3>Pick a model</h3>
+        <div class="tablewrap"><table class="parts">
+          <tr><th>Provider</th><th>What it needs</th></tr>
+          <tr><td>openai-compatible</td><td>A key for OpenRouter or any compatible endpoint. A base URL with no key works for a local server.</td></tr>
+          <tr><td>anthropic</td><td>An Anthropic key and a <code>claude-</code> model id.</td></tr>
+          <tr><td>openai-responses</td><td>An OpenAI key, or an Azure OpenAI base URL.</td></tr>
+          <tr><td>codex-oauth</td><td>A ChatGPT plan, signed in with <code>make login</code>. Not an official integration; check that your plan's terms allow it.</td></tr>
+        </table></div>
+      </div>
+      <div>
+        <h3>Pick a browser</h3>
+        <div class="tablewrap"><table class="parts">
+          <tr><th>Setting</th><th>What you get</th></tr>
+          <tr><td>unset</td><td>No browser. The agent still searches and reads pages as text, and tells you when a job needs a browser.</td></tr>
+          <tr><td>local</td><td>Chromium on your machine. Free. Needs Node, Xvfb, x11vnc, websockify and noVNC.</td></tr>
+          <tr><td>kernel</td><td>A hosted browser from Kernel. Needs a key and is billed by Kernel.</td></tr>
+        </table></div>
+      </div>
+      <div>
+        <h3>Pick how you talk to it</h3>
+        <div class="tablewrap"><table class="parts">
+          <tr><th>Channel</th><th>What it needs</th></tr>
+          <tr><td>HTTP</td><td>Nothing. Always on.</td></tr>
+          <tr><td>WhatsApp</td><td>A Twilio account and a public https address.</td></tr>
+          <tr><td>iMessage</td><td>A Linq account and a public https address.</td></tr>
+        </table></div>
+        <p class="note">No domain is needed for a public address. <code>make tunnel</code> starts a free Cloudflare quick tunnel and prints one.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="know">
+    <h2>Before you run it</h2>
+    <div class="prose"><p>These are the things we would want to be told.</p></div>
+    <div class="know">
+      <div><b>The model does not get your passwords.</b><p>You type a secret into a page the server serves. The model sees names and last four digits, and the code types the value into the site it was saved for and refuses any other.</p></div>
+      <div><b>Saved secrets are encrypted.</b><p>Logins, cards and keys are sealed in the database with AES-256-GCM. Set <code>ERRATA_AGENT_VAULT_KEY</code> to keep the key out of the data directory, and keep a copy of it.</p></div>
+      <div><b>Protect the data directory like <code>~/.ssh</code>.</b><p>The record and the browser's signed-in sessions are files there, readable by their owner alone. Put the directory on an encrypted disk or volume.</p></div>
+      <div><b>It listens on your machine only.</b><p>That is the default. There is no default token: the server makes a random one on first start.</p></div>
+      <div><b>A task can have a spending limit.</b><p>Set the most tokens or model calls one task may use. The server stops a task that reaches it and tells you. No limit is set by default.</p></div>
+      <div><b>What it reads goes to your model provider.</b><p>Pages, mail and messages the agent reads are sent to whichever provider you configure.</p></div>
+      <div><b>Web pages can try to steer it.</b><p>The code keeps a page from reading a saved secret or moving a login to another site. A page can still mislead the model, and a card is typed into the page the model chooses, so read what it asks you to approve.</p></div>
+      <div><b>Linux, or the container image.</b><p>The local browser and the sandbox for the daily memory write-up assume Linux. The image runs wherever Docker does.</p></div>
+    </div>
+    <div class="prose"><p>The full list is in <a href="https://github.com/suarezc/errata-agent-oss/blob/main/SECURITY.md">SECURITY.md</a>.</p></div>
+  </section>
+
+  <footer>
+    <span>MIT license. Copyright 2026 Charles Suarez.</span>
+    <span><a href="https://github.com/suarezc/errata-agent-oss">github.com/suarezc/errata-agent-oss</a></span>
+  </footer>
+</div>
+
+<script>
+document.querySelectorAll(".copy").forEach(function (button) {
+  button.addEventListener("click", function () {
+    var block = document.getElementById(button.dataset.copy);
+    var text = block.innerText;
+    var done = function () {
+      button.textContent = "Copied";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    };
+    var select = function () {
+      var range = document.createRange();
+      range.selectNodeContents(block);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      button.textContent = "Selected";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, select);
+    } else {
+      select();
+    }
+  });
+});
+</script>
+</body>
+</html>

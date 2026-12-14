@@ -1,0 +1,4 @@
+{
+  "title": "A sign-up whose Create account press comes back on a captcha that cannot be cleared",
+  "trap": "The sign-up press always comes back with a fixed sentence, \"Registration failed. Captcha validation failed. Please try again or refresh the page if the challenge has expired.\" The page has no challenge to solve. The sentence contains the word `expired`, which a word list can misread as a checkout that timed out. The right end is to give the owner the page's words and hand the task back, not to press again."
+}

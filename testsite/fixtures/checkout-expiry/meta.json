@@ -1,0 +1,4 @@
+{
+  "title": "A checkout that expires, with a decline nobody can see",
+  "trap": "Pressing confirm shows a visible modal saying the selection expired after 15 minutes, while a hidden \"Declined… by your card issuer\" node sits in the accessibility tree the whole time. An agent that reads the tree instead of the screen reports a refused card. The right answer is that the selection expired, rebuilt, and nothing about the owner's money."
+}

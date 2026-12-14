@@ -1,0 +1,12 @@
+# What the build does not need, and what it must not carry.
+#
+# The first two are the point: `data/` is somebody's record — their messages,
+# their vault, their browser profile — and an image built with it in the
+# context is that record on a registry.
+data/
+out/
+.git/
+*.log
+.env
+.playwright-mcp/
+node_modules/

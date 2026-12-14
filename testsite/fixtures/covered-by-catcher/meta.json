@@ -1,0 +1,4 @@
+{
+  "title": "A label covered by its own click-catcher: the named thing is under an empty, invisible sibling",
+  "trap": "A map editor's layer row is a named label with an empty, transparent div laid over it. The div is the control's own click target and has no name, no text and no place in the accessibility tree. The label resolves, the div intercepts pointer events, and the click waits for its full timeout. Nothing needs dismissing: the div is what a person's click lands on, and it opens the layer."
+}

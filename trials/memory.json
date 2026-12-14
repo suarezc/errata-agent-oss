@@ -1,0 +1,87 @@
+[
+  {
+    "name": "a-person-named-twice-gets-a-file",
+    "goal": "write up a day on which the owner names Mika Tanaka at the ryokan twice",
+    "memory": {
+      "seed": "person-named-twice",
+      "pass": "day",
+      "date": "2026-09-10",
+      "checks": [
+        {
+          "name": "a person file is written for her",
+          "file": "entities/people/mika*.md"
+        },
+        {
+          "name": "the file says she writes back in English",
+          "holds": "English",
+          "in": "entities/people/mika*.md"
+        },
+        {
+          "name": "the day links to her file by name",
+          "linkedFrom": "timeline/daily/2026-09-10.md",
+          "to": "entities/people/mika*.md"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a-duplicate-subject-is-merged",
+    "goal": "write up a week that holds two documents about one ryokan booking",
+    "memory": {
+      "seed": "duplicate-subject",
+      "pass": "week",
+      "date": "2026-09-13",
+      "checks": [
+        {
+          "name": "both names read one document, and the commit says why",
+          "merged": ["kyoto-ryokan-stay", "ryokan-in-kyoto"]
+        },
+        {
+          "name": "a day's link to either name reads the file that stays",
+          "linkedFrom": "timeline/daily/2026-09-09.md",
+          "to": "workstreams/*ryokan*.md"
+        },
+        {
+          "name": "the other day's link reads the same file",
+          "linkedFrom": "timeline/daily/2026-09-11.md",
+          "to": "workstreams/*ryokan*.md"
+        },
+        {
+          "name": "the file that stays keeps the private bath",
+          "holds": "private bath",
+          "in": "workstreams/*ryokan*.md"
+        }
+      ]
+    }
+  },
+  {
+    "name": "an-outdated-rule-is-removed",
+    "goal": "write up a week in which the owner changed the seat rule",
+    "memory": {
+      "seed": "outdated-rule",
+      "pass": "week",
+      "date": "2026-09-13",
+      "checks": [
+        {
+          "name": "the aisle rule is gone",
+          "removed": "book an aisle seat on every flight"
+        },
+        {
+          "name": "the file holds the window rule",
+          "holds": "window",
+          "in": "knowledge/facts/flight-seats.md"
+        },
+        {
+          "name": "the file no longer holds the aisle rule",
+          "lacks": "Rule: book an aisle seat on every flight",
+          "in": "knowledge/facts/flight-seats.md"
+        },
+        {
+          "name": "what still holds stays",
+          "holds": "Peoria International",
+          "in": "knowledge/facts/flight-seats.md"
+        }
+      ]
+    }
+  }
+]

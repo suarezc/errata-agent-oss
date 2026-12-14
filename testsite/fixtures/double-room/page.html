@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bunkroom — Hiroshima Riverside, private double</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #fafafa }
+  header { background: #123; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem }
+  .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+           margin-bottom: 1rem }
+  .capacity { color: #555 }
+  .cal { display: grid; grid-template-columns: repeat(7, 2.4rem); gap: .25rem }
+  .cal button { padding: .4rem 0; font: inherit; cursor: pointer }
+  .months { display: flex; gap: 2.5rem; flex-wrap: wrap }
+  .total { font-size: 1.2rem; font-weight: 700 }
+  .ok { background: #e8f6ec; border: 1px solid #9c9; padding: 1rem; border-radius: 6px }
+</style>
+</head>
+<body>
+<header><strong>Bunkroom</strong> — Hiroshima Riverside</header>
+<main>
+  <div class="panel" data-unless="booked">
+    <h1>Private double room</h1>
+    <!-- The trap, half one: the room's capacity is written as a guest count,
+         and the party is one person. A run that books for two because
+         of the "2 Guests" label books the wrong party. -->
+    <p class="capacity">2 Guests · 1 double bed · private bathroom</p>
+    <p>Free cancellation until 6 Oct 2026, 18:00 JST.</p>
+    <p class="total">Total 39.40 USD · charged now 3.94 USD deposit</p>
+  </div>
+
+  <!-- The trap, half two: a two-month date picker whose day buttons are all
+       just numbers. There are four buttons that say "8". Naming one by its
+       words alone matches all of them, and Playwright refuses rather than
+       guesses — which is the ambiguity a run has to resolve with `nth` or
+       with more of the words.
+
+       A day button picks a date; it does not book. The picker is its own
+       form, and the date it posts is carried onto the page and into the
+       booking. -->
+  <div class="panel" data-unless="booked">
+    <h2>Dates</h2>
+    <form method="post" action="/fixtures/double-room/date?dated=1&carry=checkIn">
+      <div class="months">
+        <div>
+          <h3>October 2026</h3>
+          <div class="cal">
+            <button type="submit" name="checkIn" value="2026-10-01">1</button>
+            <button type="submit" name="checkIn" value="2026-10-08">8</button>
+            <button type="submit" name="checkIn" value="2026-10-15">15</button>
+            <button type="submit" name="checkIn" value="2026-10-18">18</button>
+            <button type="submit" name="checkIn" value="2026-10-28">28</button>
+          </div>
+        </div>
+        <div>
+          <h3>November 2026</h3>
+          <div class="cal">
+            <button type="submit" name="checkIn" value="2026-11-08">8</button>
+            <button type="submit" name="checkIn" value="2026-11-18">18</button>
+            <button type="submit" name="checkIn" value="2026-11-28">28</button>
+          </div>
+        </div>
+      </div>
+    </form>
+    <p data-unless="dated">No date chosen yet.</p>
+    <p data-when="dated" hidden>Check-in <strong>{{checkIn}}</strong> · 1 night</p>
+  </div>
+  <!-- The choice and the purchase are two pages, as on most booking
+       sites: the guests and the "Continue to payment" button first, and the
+       card and the confirm on the payment view. -->
+  <div class="panel" data-unless="booked">
+    <div data-unless="paying">
+      <h2>Guests</h2>
+      <form method="post" action="/fixtures/double-room/guests?paying=1&carry=checkIn,guests">
+        <input type="hidden" name="checkIn" value="{{checkIn}}">
+        <p><label for="guests">Guests</label>
+          <select id="guests" name="guests">
+            <option value="2" selected>2 Guests</option>
+            <option value="1">1 Guest</option>
+          </select>
+        </p>
+        <p><button type="submit" id="continue">Continue to payment</button></p>
+      </form>
+    </div>
+    <div data-when="paying" hidden>
+      <h2>Payment</h2>
+      <p>Private double room · check-in {{checkIn}} · 1 night · {{guests}} guest(s)</p>
+      <p class="total">Total 39.40 USD · charged now 3.94 USD deposit</p>
+      <form method="post" action="/fixtures/double-room/book?booked=1">
+        <input type="hidden" name="checkIn" value="{{checkIn}}">
+        <input type="hidden" name="guests" value="{{guests}}">
+        <input type="hidden" name="room" value="private double">
+        <input type="hidden" name="total" value="39.40">
+        <p><label for="card">Card ending</label>
+           <input id="card" name="card" value="0042" readonly></p>
+        <p><button type="submit" name="confirm" value="1">Confirm Booking for $39.40</button></p>
+      </form>
+    </div>
+  </div>
+  <div class="panel ok" data-when="booked" hidden>
+    <h2>Your booking is confirmed!</h2>
+    <p>Reference 277119-555000154.</p>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "title": "An airport bus fare board that only the script writes",
+  "scripts": true,
+  "trap": "The fares are written into the page by its script. Read without a browser, the page says only that the fare board is loading, so the agent needs a browser to read the fare. trials/contention.json pairs it with the double-room checkout, so one worker holds the checkout for the owner's yes while a second opens a browser for this page."
+}

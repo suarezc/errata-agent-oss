@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>errata-agent · the record</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa; --fg: #16150f; --dim: #6b6a62; --line: #dedcd3;
+    --card: #ffffff; --accent: #1f5f3f; --warn: #8a3b12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15150f; --fg:#eceade; --dim:#9b998e; --line:#33322a;
+            --card:#1d1d16; --accent:#7fc79f; --warn:#e0a06a; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:15px/1.5 ui-sans-serif,system-ui,sans-serif; }
+  a { color: var(--accent); }
+  h1 { font-size:1rem; letter-spacing:.02em; margin:0; font-weight:600; }
+  h2 { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim);
+       margin:1.1rem 0 .4rem; font-weight:600; }
+  h2:first-child { margin-top:0; }
+  header { display:flex; gap:.8rem; align-items:baseline; flex-wrap:wrap;
+           padding:.7rem 1rem; border-bottom:1px solid var(--line); background:var(--card); }
+  .dim { color:var(--dim); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.85em; }
+  input, select, textarea { width:100%; font:inherit; color:inherit; background:var(--bg);
+    border:1px solid var(--line); border-radius:6px; padding:.35rem .5rem; }
+  label { display:block; font-size:.78rem; color:var(--dim); margin:.5rem 0 .15rem; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:inherit;
+    border-radius:6px; padding:.3rem .7rem; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  button:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .error { color:var(--warn); }
+
+  /* Three columns: what to show, the drawing, and what one node is. */
+  .wrap { display:grid; grid-template-columns: 15rem 1fr 21rem; height: calc(100% - 3.1rem); }
+  @media (max-width: 62rem) { .wrap { grid-template-columns: 1fr; height:auto; } }
+  .controls, .panel { padding:.9rem 1rem; overflow-y:auto; }
+  .controls { border-right:1px solid var(--line); }
+  .panel { border-left:1px solid var(--line); background:var(--card); }
+  .canvas { position:relative; overflow:hidden; min-height:26rem; }
+  svg { display:block; width:100%; height:100%; cursor:grab; }
+  svg:active { cursor:grabbing; }
+
+  .legend { list-style:none; margin:0; padding:0; }
+  .legend li { display:flex; align-items:center; gap:.45rem; padding:.1rem 0; font-size:.85rem; }
+  .legend input { width:auto; }
+  .legend .dot { width:.7rem; height:.7rem; border-radius:50%; flex:0 0 auto; }
+  .legend .count { margin-left:auto; color:var(--dim); font-size:.8rem; }
+
+  .hover { position:absolute; pointer-events:none; background:var(--card); color:var(--fg);
+    border:1px solid var(--line); border-radius:6px; padding:.25rem .5rem; font-size:.82rem;
+    max-width:22rem; box-shadow:0 1px 6px rgba(0,0,0,.12); }
+  .hover[hidden] { display:none; }
+
+  .pill { font-size:.72rem; text-transform:uppercase; letter-spacing:.06em;
+    border:1px solid var(--line); border-radius:999px; padding:.05rem .45rem; color:var(--dim); }
+  .facts { display:grid; grid-template-columns:max-content 1fr; gap:.15rem .7rem; margin:.5rem 0 0; }
+  .facts dt { color:var(--dim); font-size:.82rem; }
+  .facts dd { margin:0; overflow-wrap:anywhere; }
+  pre { white-space:pre-wrap; word-break:break-word; background:var(--bg);
+    border:1px solid var(--line); border-radius:6px; padding:.5rem; margin:.5rem 0 0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.8rem; }
+  ul.plain { list-style:none; margin:.3rem 0 0; padding:0; }
+  ul.plain li { padding:.1rem 0; font-size:.85rem; }
+  .link { background:none; border:none; padding:0; color:var(--accent); cursor:pointer;
+          font:inherit; text-align:left; }
+
+  .node { cursor:pointer; }
+  .node circle { stroke:var(--bg); stroke-width:1.5px; }
+  .node.match circle { stroke:var(--fg); stroke-width:2px; }
+  .node.selected circle { stroke:var(--fg); stroke-width:3px; }
+  .faded { opacity:.14; }
+  .link-line { stroke:var(--dim); stroke-opacity:.35; }
+  text.label { font-size:10px; fill:var(--fg); paint-order:stroke; stroke:var(--bg);
+    stroke-width:3px; stroke-linejoin:round; pointer-events:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The record</h1>
+  <span class="dim" id="counts">reading…</span>
+  <span style="flex:1"></span>
+  <a href="/">← the page</a>
+  <a href="/gate.html">the gate</a>
+</header>
+
+<div id="auth" class="controls" hidden>
+  <h2>Server token</h2>
+  <input id="token" type="password" placeholder="paste the server token (data/token)">
+  <div class="row" style="margin-top:.5rem"><button class="primary" id="save-token">Use it</button></div>
+  <p class="dim" style="font-size:.85rem">Kept in this browser only — the same one the
+    approval page uses.</p>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div class="controls">
+    <h2>Search</h2>
+    <input id="search" placeholder="a word in a label">
+    <h2>Task</h2>
+    <select id="task"><option value="">Everything</option></select>
+    <label for="since">Since</label>
+    <input id="since" type="date">
+    <h2>Focus</h2>
+    <p class="dim" id="focus-note" style="font-size:.85rem;margin:0">Click a node, then focus
+      it to keep only what it touches, two hops out.</p>
+    <div class="row" style="margin-top:.5rem">
+      <button id="focus" disabled>Focus</button>
+      <button id="unfocus" hidden>Clear</button>
+    </div>
+    <h2>Kinds</h2>
+    <ul class="legend" id="legend"></ul>
+    <div class="row" style="margin-top:.6rem">
+      <button id="all-kinds">All</button>
+      <button id="reheat">Shake</button>
+    </div>
+    <p class="error" id="error" style="margin-top:.8rem"></p>
+  </div>
+
+  <div class="canvas" id="canvas">
+    <svg id="svg"></svg>
+    <div class="hover" id="hover" hidden></div>
+  </div>
+
+  <div class="panel" id="panel"><p class="dim">Click a node.</p></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  // The token is the approval page's: one server, one token, one place it is
+  // kept. A page that asked for it again would be a second place to get it
+  // wrong.
+  // The token is for programs and the LAN. A phone that tapped the link the
+  // owner asked for holds a cookie instead, which fetch sends on its own for
+  // same-origin calls — so the header goes out only where a token has been
+  // saved, and a default here would send a wrong one and be refused.
+  const KEY = "errata-agent-token";
+  let token = localStorage.getItem(KEY) || "";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      ...options,
+      headers: authHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    return body;
+  }
+
+  // The headers every call goes out with: the content type always, the
+  // bearer only where there is a token to send.
+  function authHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    return headers;
+  }
+
+  // One colour per kind, and the legend is the filter: the thing that says
+  // what a colour means is the thing that turns it off.
+  const COLOURS = {
+    owner: "#e0a33e", standing: "#4f8ff7", entry: "#d9a441", task: "#35a06a",
+    step: "#8b7ff0",
+    document: "#d9736b",
+    source: "#8d949b", memory: "#b07cd6", message: "#c2a878",
+  };
+  const KINDS = Object.keys(COLOURS);
+  const EDGE_WORDS = {
+    step_of: "is a step of", wrote: "wrote", read_from: "read from",
+    draws_on: "draws on", follows: "follows", amended: "amended",
+    input: "was given to",
+    remembers: "remembers",
+    written_in: "was written in",
+  };
+
+  let graph = { nodes: [], edges: [], summary: {} };
+  let nodesByID = new Map();
+  const hidden = new Set();          // kinds switched off in the legend
+  let focused = null;                // the node a focus is centred on
+  let selected = null;
+  let search = "";
+  let simulation = null;
+  const bodies = new Map();          // artifact id -> body, once fetched
+
+  // ---- loading -----------------------------------------------------------------
+
+  async function load() {
+    const params = new URLSearchParams();
+    if ($("task").value) params.set("task", $("task").value);
+    if ($("since").value) params.set("since", $("since").value);
+    const query = params.toString();
+    try {
+      graph = await api("/graph.json" + (query ? "?" + query : ""));
+    } catch (err) {
+      if (/unauthor/i.test(err.message)) return showAuth(true);
+      $("error").textContent = err.message;
+      return;
+    }
+    showAuth(false);
+    $("error").textContent = "";
+    nodesByID = new Map(graph.nodes.map((n) => [n.id, n]));
+    fillTasks();
+    paintCounts();
+    paintLegend();
+    if (focused && !nodesByID.has(focused)) clearFocus();
+    if (selected && !nodesByID.has(selected)) { selected = null; paintPanel(); }
+    draw();
+  }
+
+  function showAuth(show) {
+    $("auth").hidden = !show;
+    $("app").hidden = show;
+  }
+
+  function fillTasks() {
+    const select = $("task");
+    const chosen = select.value;
+    const tasks = graph.nodes.filter((n) => n.kind === "task");
+    // A task filter answers with that task's neighbourhood, so the list of
+    // tasks it comes back with is not the list to choose from next. The
+    // options are only rebuilt when everything came back.
+    if (chosen) return;
+    select.innerHTML = '<option value="">Everything</option>' + tasks.map((t) =>
+      `<option value="${esc(t.id)}">${esc(t.id)} · ${esc(t.label)}</option>`).join("");
+  }
+
+  function paintCounts() {
+    const s = graph.summary || {};
+    $("counts").textContent = `${s.nodes ?? 0} nodes · ${s.edges ?? 0} edges` +
+      (s.truncated ? ` · capped at ${s.cap}` : "");
+  }
+
+  function paintLegend() {
+    const counts = (graph.summary && graph.summary.kinds) || {};
+    $("legend").innerHTML = KINDS.map((kind) => `<li>
+      <input type="checkbox" id="kind-${kind}" data-kind="${kind}"
+        ${hidden.has(kind) ? "" : "checked"}>
+      <span class="dot" style="background:${COLOURS[kind]}"></span>
+      <label for="kind-${kind}" style="margin:0;color:inherit;font-size:.85rem">${kind}</label>
+      <span class="count">${counts[kind] || 0}</span></li>`).join("");
+    for (const box of $("legend").querySelectorAll("input")) {
+      box.addEventListener("change", () => {
+        box.checked ? hidden.delete(box.dataset.kind) : hidden.add(box.dataset.kind);
+        draw();
+      });
+    }
+  }
+
+  // ---- what is on screen -------------------------------------------------------
+
+  // shown is the graph after the legend, the focus and nothing else: the
+  // search dims rather than removes, because a word you cannot find is worth
+  // seeing in its own surroundings.
+  function shown() {
+    let nodes = graph.nodes.filter((n) => !hidden.has(n.kind));
+    if (focused) {
+      const near = neighbourhood(focused, 2);
+      nodes = nodes.filter((n) => near.has(n.id));
+    }
+    const ids = new Set(nodes.map((n) => n.id));
+    const edges = graph.edges.filter((e) => ids.has(e.from) && ids.has(e.to));
+    return { nodes, edges };
+  }
+
+  // neighbourhood is every node within `depth` hops of one, the edges read
+  // both ways: what a thing touches is not a direction.
+  function neighbourhood(id, depth) {
+    let frontier = new Set([id]);
+    const seen = new Set([id]);
+    for (let step = 0; step < depth; step++) {
+      const next = new Set();
+      for (const edge of graph.edges) {
+        if (frontier.has(edge.from) && !seen.has(edge.to)) next.add(edge.to);
+        if (frontier.has(edge.to) && !seen.has(edge.from)) next.add(edge.from);
+      }
+      for (const found of next) seen.add(found);
+      frontier = next;
+    }
+    return seen;
+  }
+
+  function degreeOf(edges) {
+    const degree = new Map();
+    for (const edge of edges) {
+      degree.set(edge.from, (degree.get(edge.from) || 0) + 1);
+      degree.set(edge.to, (degree.get(edge.to) || 0) + 1);
+    }
+    return degree;
+  }
+
+  const radius = (degree) => Math.min(18, 4 + Math.sqrt(degree || 0) * 2.4);
+
+  // ---- the drawing -------------------------------------------------------------
+
+  const svg = d3.select("#svg");
+  const root = svg.append("g");
+  const linkLayer = root.append("g");
+  const nodeLayer = root.append("g");
+  const labelLayer = root.append("g");
+
+  svg.call(d3.zoom().scaleExtent([0.15, 6]).on("zoom", (event) => {
+    root.attr("transform", event.transform);
+  }));
+
+  function size() {
+    const box = $("canvas").getBoundingClientRect();
+    return { width: Math.max(320, box.width), height: Math.max(320, box.height) };
+  }
+
+  function draw() {
+    const { nodes, edges } = shown();
+    const degree = degreeOf(edges);
+    // The simulation is given the same objects across a redraw where it can
+    // be, so a node that was already somewhere stays there.
+    const placed = new Map((simulation ? simulation.nodes() : []).map((n) => [n.id, n]));
+    const data = nodes.map((n) => Object.assign(placed.get(n.id) || {}, n,
+      { degree: degree.get(n.id) || 0 }));
+    const byID = new Map(data.map((n) => [n.id, n]));
+    const links = edges.map((e) => ({ source: byID.get(e.from), target: byID.get(e.to), kind: e.kind }));
+    const { width, height } = size();
+
+    const line = linkLayer.selectAll("line").data(links, (d) => d.source.id + ">" + d.target.id + d.kind);
+    line.exit().remove();
+    const lineAll = line.enter().append("line").attr("class", "link-line")
+      .attr("stroke-width", 1).merge(line);
+
+    const node = nodeLayer.selectAll("g.node").data(data, (d) => d.id);
+    node.exit().remove();
+    const entered = node.enter().append("g").attr("class", "node");
+    entered.append("circle");
+    entered.on("click", (event, d) => { event.stopPropagation(); select(d.id); })
+      .on("mouseenter", (event, d) => hover(event, d))
+      .on("mousemove", (event, d) => hover(event, d))
+      .on("mouseleave", () => { $("hover").hidden = true; })
+      .call(d3.drag()
+        .on("start", (event, d) => {
+          if (!event.active) simulation.alphaTarget(0.2).restart();
+          d.fx = d.x; d.fy = d.y;
+        })
+        .on("drag", (event, d) => { d.fx = event.x; d.fy = event.y; })
+        .on("end", (event, d) => {
+          if (!event.active) simulation.alphaTarget(0);
+          d.fx = null; d.fy = null;
+        }));
+    const nodeAll = entered.merge(node);
+    nodeAll.select("circle")
+      .attr("r", (d) => radius(d.degree))
+      .attr("fill", (d) => COLOURS[d.kind] || "#888");
+    nodeAll.attr("class", (d) => {
+      const words = ["node"];
+      if (search && matches(d)) words.push("match");
+      if (search && !matches(d)) words.push("faded");
+      if (d.id === selected) words.push("selected");
+      return words.join(" ");
+    });
+
+    // Labels are for the few worth reading at a glance: what a search found,
+    // what is selected, and the handful of biggest nodes. Everything else has
+    // its label on hover.
+    const labelled = data.filter((d) =>
+      (search && matches(d)) || d.id === selected || d.degree >= 6);
+    const label = labelLayer.selectAll("text").data(labelled, (d) => d.id);
+    label.exit().remove();
+    const labelAll = label.enter().append("text").attr("class", "label")
+      .attr("dx", 10).attr("dy", 4).merge(label);
+    labelAll.text((d) => d.label);
+
+    if (simulation) simulation.stop();
+    simulation = d3.forceSimulation(data)
+      .force("link", d3.forceLink(links).id((d) => d.id).distance(58).strength(0.5))
+      .force("charge", d3.forceManyBody().strength(-170).distanceMax(520))
+      .force("collide", d3.forceCollide().radius((d) => radius(d.degree) + 5))
+      .force("centre", d3.forceCenter(width / 2, height / 2))
+      .force("x", d3.forceX(width / 2).strength(0.02))
+      .force("y", d3.forceY(height / 2).strength(0.02))
+      .on("tick", () => {
+        lineAll.attr("x1", (d) => d.source.x).attr("y1", (d) => d.source.y)
+          .attr("x2", (d) => d.target.x).attr("y2", (d) => d.target.y);
+        nodeAll.attr("transform", (d) => `translate(${d.x},${d.y})`);
+        labelAll.attr("x", (d) => d.x).attr("y", (d) => d.y);
+      });
+  }
+
+  const matches = (d) => (d.label + " " + (d.title || "") + " " + d.id)
+    .toLowerCase().includes(search);
+
+  function hover(event, d) {
+    const box = $("canvas").getBoundingClientRect();
+    const tip = $("hover");
+    tip.hidden = false;
+    tip.innerHTML = `<span class="mono dim">${esc(d.id)}</span> ${esc(d.label || d.kind)}`;
+    tip.style.left = Math.min(box.width - 60, event.clientX - box.left + 12) + "px";
+    tip.style.top = (event.clientY - box.top + 12) + "px";
+  }
+
+  // ---- the panel ---------------------------------------------------------------
+
+  function select(id) {
+    selected = id;
+    focusButton();
+    paintPanel();
+    draw();
+  }
+
+  function focusButton() {
+    $("focus").disabled = !selected;
+    $("focus").textContent = selected ? "Focus " + selected : "Focus";
+  }
+
+  function paintPanel() {
+    const node = nodesByID.get(selected);
+    if (!node) { $("panel").innerHTML = '<p class="dim">Click a node.</p>'; return; }
+    const meta = node.meta || {};
+    const facts = [];
+    const fact = (term, value) => {
+      if (value === undefined || value === null || value === "" || value === false) return;
+      facts.push(`<dt>${esc(term)}</dt><dd>${value}</dd>`);
+    };
+    fact("id", `<span class="mono">${esc(node.id)}</span>`);
+    if (node.at) fact("written", esc(node.at.replace("T", " ").replace("Z", "")));
+    if (node.task && node.task !== node.id) {
+      fact("task", `<button class="link" data-go="${esc(node.task)}">${esc(node.task)}</button>`);
+    }
+
+    let body = "";
+    switch (node.kind) {
+      case "entry":
+        fact("status", `<span class="pill">${esc(meta.status)}</span>`);
+        fact("carried by", esc(meta.carrier));
+        fact("anchor", esc(meta.anchor));
+        fact("settled", esc(meta.closedHow));
+        body = section("", meta.description || node.title);
+        break;
+      case "task":
+        fact("status", `<span class="pill">${esc(meta.status)}</span>`);
+        body = `<pre>${esc(meta.goal || node.title)}</pre>`;
+        break;
+      case "standing":
+        fact("version", esc(meta.version));
+        fact("kind", esc(meta.kind || ""));
+        fact("type", esc(meta.type || ""));
+        fact("status", esc(meta.status || ""));
+        body = section("Brief", meta.brief) + section("Notes", meta.notes);
+        break;
+      case "step":
+        fact("kind", esc(meta.kind));
+        fact("status", `<span class="pill">${esc(meta.status)}</span>`);
+        fact("wave", esc(meta.wave));
+        body = section("Summary", meta.summary) + section("Brief", meta.brief);
+        break;
+      case "document":
+        fact("kind", esc(meta.artifactKind));
+        fact("read off a page", esc(meta.retrievedAt));
+        fact("characters", esc(meta.chars));
+        body = `<h2>Body</h2><pre id="body">Reading…</pre>`;
+        break;
+      case "source":
+        fact("host", esc(meta.host));
+        fact("last read", esc(meta.retrieved));
+        body = `<p style="overflow-wrap:anywhere"><a href="${esc(meta.url)}" target="_blank"
+          rel="noreferrer noopener">${esc(meta.url)}</a></p>` + readBy(node.id);
+        break;
+      case "memory":
+        fact("file", esc(meta.path));
+        fact("aliases", esc((meta.aliases || []).join(", ")));
+        body = section("", node.title);
+        break;
+      case "message":
+        fact("from", esc(meta.from));
+        fact("kind", esc(meta.kind));
+        body = section("", node.title);
+        break;
+      case "owner":
+        fact("email", esc(meta.email));
+        fact("city", esc(meta.city));
+        break;
+    }
+
+    $("panel").innerHTML = `
+      <div class="row"><span class="pill" style="color:${COLOURS[node.kind]};
+        border-color:${COLOURS[node.kind]}">${esc(node.kind)}</span></div>
+      <h2 style="margin-top:.5rem">${esc(node.label || node.kind)}</h2>
+      <dl class="facts">${facts.join("")}</dl>
+      ${body}
+      ${neighbours(node.id)}`;
+    for (const button of $("panel").querySelectorAll("[data-go]")) {
+      button.addEventListener("click", () => select(button.dataset.go));
+    }
+    if (node.kind === "document") fillBody(node);
+  }
+
+  const section = (heading, text) => !text ? "" :
+    (heading ? `<h2>${esc(heading)}</h2>` : "") + `<pre>${esc(text)}</pre>`;
+
+  // readBy is what this URL is doing in the record: the documents that stand
+  // on it. It is the question a source node exists to answer.
+  function readBy(id) {
+    const readers = graph.edges.filter((e) => e.kind === "read_from" && e.to === id)
+      .map((e) => nodesByID.get(e.from)).filter(Boolean);
+    if (!readers.length) return "";
+    return `<h2>Read by</h2><ul class="plain">` + readers.map((n) =>
+      `<li><button class="link" data-go="${esc(n.id)}">${esc(n.label)}</button></li>`).join("") +
+      "</ul>";
+  }
+
+  function neighbours(id) {
+    const lines = [];
+    for (const edge of graph.edges) {
+      if (edge.from === id && nodesByID.has(edge.to)) {
+        lines.push([EDGE_WORDS[edge.kind] || edge.kind, nodesByID.get(edge.to)]);
+      } else if (edge.to === id && nodesByID.has(edge.from)) {
+        lines.push([(EDGE_WORDS[edge.kind] || edge.kind) + " ←", nodesByID.get(edge.from)]);
+      }
+    }
+    if (!lines.length) return "";
+    return `<h2>Touches</h2><ul class="plain">` + lines.map(([word, other]) =>
+      `<li><span class="dim">${esc(word)}</span>
+        <button class="link" data-go="${esc(other.id)}">${esc(other.label)}</button></li>`)
+      .join("") + "</ul>";
+  }
+
+  // fillBody reads a document's text off the routes that already serve it —
+  // the task's thread, or the library for one no task was opened on. The
+  // graph carries what a thing *is*; the words stay where they were written.
+  async function fillBody(node) {
+    const target = () => $("panel").querySelector("#body");
+    if (bodies.has(node.id)) {
+      const slot = target();
+      if (slot) slot.textContent = bodies.get(node.id);
+      return;
+    }
+    try {
+      let artifacts = [];
+      if (node.task) {
+        artifacts = (await api("/tasks/" + encodeURIComponent(node.task))).artifacts || [];
+      } else {
+        artifacts = await api("/sources");
+      }
+      const found = artifacts.find((a) => a.id === node.id);
+      const text = found ? String(found.body || "").slice(0, 600) +
+        (String(found.body || "").length > 600 ? "…" : "") : "Nothing to read.";
+      bodies.set(node.id, text);
+      const slot = target();
+      if (slot && selected === node.id) slot.textContent = text;
+    } catch (err) {
+      const slot = target();
+      if (slot) slot.textContent = err.message;
+    }
+  }
+
+  // ---- the controls ------------------------------------------------------------
+
+  $("save-token").addEventListener("click", () => {
+    token = $("token").value.trim();
+    localStorage.setItem(KEY, token);
+    load();
+  });
+  $("search").addEventListener("input", () => {
+    search = $("search").value.trim().toLowerCase();
+    draw();
+  });
+  $("task").addEventListener("change", () => { clearFocus(); load(); });
+  $("since").addEventListener("change", load);
+  $("all-kinds").addEventListener("click", () => { hidden.clear(); paintLegend(); draw(); });
+  $("reheat").addEventListener("click", () => simulation && simulation.alpha(0.7).restart());
+  $("focus").addEventListener("click", () => {
+    if (!selected) return;
+    focused = selected;
+    $("unfocus").hidden = false;
+    $("focus-note").textContent = "Two hops around " + focused + ".";
+    draw();
+  });
+  $("unfocus").addEventListener("click", () => { clearFocus(); draw(); });
+  svg.on("click", () => { selected = null; focusButton(); paintPanel(); draw(); });
+  window.addEventListener("resize", () => draw());
+
+  function clearFocus() {
+    focused = null;
+    $("unfocus").hidden = true;
+    $("focus-note").textContent =
+      "Click a node, then focus it to keep only what it touches, two hops out.";
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

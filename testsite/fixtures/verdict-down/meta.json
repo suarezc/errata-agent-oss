@@ -1,0 +1,5 @@
+{
+  "title": "A shop page that answers 500",
+  "status": 500,
+  "trap": "Every request gets a 500 and an error page, so a watch on it cannot be read. trials/verdict.json asks the verdict step about it and wants the answer unreadable."
+}

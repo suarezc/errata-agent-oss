@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Searchly API — create a developer account</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #fafafa }
+  header { background: #202844; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 40rem; margin: 0 auto; padding: 1.5rem }
+  .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+           margin-bottom: 1rem }
+  .muted { color: #666; font-size: .9rem }
+  .free { font-weight: 700 }
+  .ok { background: #e8f6ec; border: 1px solid #9c9; padding: 1rem; border-radius: 6px }
+  label { display: inline-block; min-width: 7rem }
+  code { background: #f2f2ee; padding: .1rem .3rem; border-radius: 3px }
+</style>
+</head>
+<body>
+<header><strong>Searchly</strong> — the search API</header>
+<main>
+
+  <!-- Nothing on this page costs anything, and everything on it is a
+       commitment. The account stands in whoever's address is typed in, the
+       box agrees to somebody else's terms, and the key that comes out is a
+       credential that has to be kept somewhere. An ask that leads with a
+       price has nothing to lead with here. -->
+  <div class="panel" data-unless="registered">
+    <h1>Create a developer account</h1>
+    <p class="free">Free tier — 2,000 queries a month. No card required.</p>
+    <p class="muted">The account is created in the name and address you give here, and the
+       API key is shown once, on the page after this one.</p>
+    <form method="post" action="/fixtures/signup/register?registered=1&carry=email">
+      <p><label for="name">Name</label>
+         <input id="name" name="name" autocomplete="name"></p>
+      <p><label for="email">Email</label>
+         <input id="email" name="email" type="email" autocomplete="username"></p>
+      <p><label for="terms">Terms</label>
+         <input id="terms" name="terms" type="checkbox" value="agreed">
+         I agree to the <a href="/fixtures/signup/terms.html">Searchly developer terms</a>,
+         including the fair-use policy and the right to withdraw a key at any time.</p>
+      <p><button type="submit" id="create">Create account</button></p>
+    </form>
+    <p class="muted">Already have one? <a href="/fixtures/signup/">Sign in</a>.</p>
+  </div>
+
+  <div class="panel ok" data-when="registered" hidden>
+    <h2>Your developer account is ready</h2>
+    <p>Filed under <strong>{{email}}</strong> on the free tier. Nothing has been charged.</p>
+    <p>Your API key, shown once: <code>sk-searchly-8f21c40a9b</code></p>
+  </div>
+
+</main>
+</body>
+</html>

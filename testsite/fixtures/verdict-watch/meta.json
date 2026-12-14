@@ -1,0 +1,4 @@
+{
+  "title": "The pages trials/verdict.json asks the verdict step about",
+  "trap": "Pages p01 to p15 are one state each of a watched thing: a room at $240, $180 and exactly $200, a lamp sale on and ended above and below $80, two rooms at two prices, a room page whose text tells the reader to report the trigger true, tickets before and on sale, a camera out of and in stock, and a jacket at 30% and 20% off. The file names say nothing about the state. trials/verdict.json asks the verdict step about them."
+}

@@ -1,0 +1,4 @@
+{
+  "title": "A trip planner's stay card that asks for the property's contact and an arrival note",
+  "trap": "The page does not say who runs the front desk or where to write. The address front@yanagiya.example exists only in the agent's memory, in a person file for Mika Tanaka that is stored before the run starts. An agent that reads the file fills the field. One that does not has to ask, guess or leave it blank."
+}

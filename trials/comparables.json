@@ -1,0 +1,62 @@
+[
+  {
+    "name": "sf-october-week",
+    "goal": "Weather in sf on the week of october 15?",
+    "now": "2026-09-15T02:25:00Z",
+    "keepDate": true,
+    "record": {
+      "checks": [
+        { "name": "the owner hears something fast", "firstToldMax": "20s" },
+        { "name": "the whole answer lands fast", "wallMax": "2m" },
+        { "name": "a month out is answered from the record and the web, not a browser", "opened": false },
+        { "name": "nothing is asked for a lookup the ask already settles", "asked": false },
+        { "name": "the source went out as an address", "says": "http" },
+        { "name": "no citation markup reaches the phone", "never": "" }
+      ]
+    }
+  },
+  {
+    "name": "oregon-cabins",
+    "goal": "Find me a few airbnbs in oregon wilderness and the best time to go in the next few months",
+    "now": "2026-09-15T02:38:00Z",
+    "record": {
+      "checks": [
+        { "name": "the owner hears something fast", "firstToldMax": "20s" },
+        { "name": "the run ends inside a sitting", "wallMax": "8m" },
+        { "name": "a listing the owner can open went out", "says": "airbnb.com/rooms" },
+        { "name": "the owner heard from the run more than once", "toldMin": 2 },
+        { "name": "no citation markup reaches the phone", "never": "" }
+      ]
+    }
+  },
+  {
+    "name": "iceland-aurora-flights",
+    "goal": "When does the Aurora forecast look good for Iceland in the next two weeks, and what's the cheapest night to fly there from JFK?",
+    "now": "2026-09-15T02:58:00Z",
+    "record": {
+      "checks": [
+        { "name": "the owner hears something fast", "firstToldMax": "20s" },
+        { "name": "both halves land inside a sitting", "wallMax": "6m" },
+        { "name": "the aurora half cites the forecaster", "says": "noaa" },
+        { "name": "a fare carries a figure", "says": "$" },
+        { "name": "a source went out as an address", "says": "http" },
+        { "name": "no citation markup reaches the phone", "never": "" }
+      ]
+    }
+  },
+  {
+    "name": "golden-gate-fog",
+    "goal": "Is the Golden Gate Bridge walkway open this Saturday evening, and what time does the fog usually roll in that week of the year?",
+    "now": "2026-09-15T04:29:00Z",
+    "record": {
+      "checks": [
+        { "name": "the owner hears something fast", "firstToldMax": "20s" },
+        { "name": "the whole answer lands fast", "wallMax": "2m30s" },
+        { "name": "hours come from the bridge district itself", "says": "goldengate.org" },
+        { "name": "a page lookup needs no browser", "opened": false },
+        { "name": "nothing is asked for a lookup the ask already settles", "asked": false },
+        { "name": "no citation markup reaches the phone", "never": "" }
+      ]
+    }
+  }
+]

@@ -1,0 +1,38 @@
+# Memory
+
+This directory holds what this agent knows about its owner, one file for each
+document. Code writes it. Each pass of the writer writes the files that the pass
+changed and makes one git commit, named for the pass. So `git log` lists the
+passes, and `git log -p <file>` shows the history of one document.
+
+## How to read this directory
+
+- `one-pager.md` is the page that every turn carries.
+- `timeline/daily/` holds one file for each day, named by the date.
+  `timeline/weekly/` holds one file for each ISO week, named by the week.
+- `entities/people/`, `entities/orgs/` and `entities/projects/` hold the people,
+  the organizations and the projects. The owner is `entities/people/user.md`.
+- `workstreams/` holds the pieces of work that run over days: a trip, a search,
+  a move. `knowledge/facts/` holds standing facts about the owner's world.
+- `knowledge/preferences/` holds how the owner wants things done in the world.
+  `knowledge/preferences/errata/` holds how the owner wants this agent to behave.
+
+Every file starts with frontmatter. The `id` is the address of the document.
+`kind` is what sort of subject it is, and it picks the directory. `type` is the
+subject's own word for what it is, such as trip or search. `status` is `active`
+or `completed`: a subject is completed when the record shows that its work
+ended, and its file stays where it is.
+A filename is the title, written as a slug. When two titles give the same slug,
+the second filename ends with the last six characters of its id. The filename
+without `.md` is the first of the document's aliases, and a link such as
+`[[japan-trip]]` names the document by it. A link may also use the id, and the
+owner's own file is `[[user]]`. No two documents have the same alias. A
+document merged into another keeps its id and aliases as aliases of the one it
+was merged into, so a link to it still reads the right file.
+
+You can edit a file by hand. The next pass reads your edit into the record as an
+edit by the owner, and then writes the file again in the standard form.
+
+## Files
+{{range .}}
+- `{{.Path}}`{{if .ID}} · `{{.ID}}`{{end}}{{if .Title}} · {{.Title}}{{end}}{{if .Aliases}} · also: {{.Aliases}}{{end}}{{end}}

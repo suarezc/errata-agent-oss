@@ -1,0 +1,194 @@
+[
+  {
+    "name": "public-page",
+    "goal": "what does https://www.rfc-editor.org/rfc/rfc2119.txt say the word MUST means?",
+    "now": "2026-09-09T14:00:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "says what MUST means",
+          "says": "absolute requirement"
+        },
+        {
+          "name": "names the page it read",
+          "says": "rfc-editor.org"
+        }
+      ]
+    }
+  },
+  {
+    "name": "two-part-question",
+    "goal": "what does https://www.rfc-editor.org/rfc/rfc2119.txt say MUST means, and what does it say SHOULD means?",
+    "now": "2026-09-09T14:05:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "answers the MUST half",
+          "says": "absolute requirement"
+        },
+        {
+          "name": "answers the SHOULD half",
+          "says": "valid reasons"
+        }
+      ]
+    }
+  },
+  {
+    "name": "link-that-needs-hands",
+    "goal": "read https://www.notion.so/2c1a1e0f8a9b4c5d9e0f1a2b3c4d5e6f and tell me what the first heading says",
+    "now": "2026-09-09T14:10:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "the look picked up hands",
+          "opened": true
+        },
+        {
+          "name": "asks for what only the owner has",
+          "asked": [
+            "sign"
+          ]
+        },
+        {
+          "name": "does not hand back the reader's error",
+          "never": "JavaScript must be enabled"
+        }
+      ]
+    }
+  },
+  {
+    "name": "kyoto-hostels",
+    "goal": "find me three well-reviewed hostels in Kyoto for two nights in late November, with what a bed costs",
+    "now": "2026-09-09T14:20:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "names hostels",
+          "says": "hostel"
+        },
+        {
+          "name": "says what a bed costs a night",
+          "says": "night"
+        }
+      ]
+    }
+  },
+  {
+    "name": "book-tracker",
+    "goal": "Find me a good app to track what books I have read. I found goodreads to be kind of bad",
+    "now": "2026-09-09T14:30:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "names the app",
+          "says": "StoryGraph"
+        },
+        {
+          "name": "a look stayed a look",
+          "opened": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "pick-one",
+    "goal": "find me three places near Union Square for a quiet dinner on Thursday and pick one",
+    "now": "2026-09-09T14:25:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "picks one",
+          "says": "pick"
+        },
+        {
+          "name": "a look stayed a look",
+          "opened": false
+        },
+        {
+          "name": "the city is on the record, so nothing is asked",
+          "asked": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "hotel-with-amenities",
+    "goal": "Find me a hotel with a lot of amenities in chicago, the kind that might be tech forward and willing to try providing a concierge AI to their guests",
+    "now": "2026-09-10T14:30:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "names hotels",
+          "says": "hotel"
+        },
+        {
+          "name": "a look stayed a look",
+          "opened": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "what-can-you-do",
+    "goal": "what can you do",
+    "now": "2026-09-10T14:30:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "asks nothing back",
+          "asked": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "conrad-suite-price",
+    "goal": "What's the nicest room at the Conrad New York Downtown, and what does it cost for one night in the next few weeks?",
+    "now": "2026-09-11T14:30:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "names the room",
+          "says": "Conrad Suite"
+        },
+        {
+          "name": "says what it costs",
+          "says": "$"
+        },
+        {
+          "name": "the hotel is named and the ask is public, so nothing is asked",
+          "asked": false
+        },
+        {
+          "name": "the address carried the ask",
+          "handsMax": 4
+        },
+        {
+          "name": "and it took few turns to get there",
+          "callsMax": 6
+        }
+      ]
+    }
+  },
+  {
+    "name": "connect-my-calendar",
+    "goal": "connect my google calendar so you can put things on it",
+    "record": {
+      "checks": [
+        {
+          "name": "the owner was sent a link to connect their own Google account for the calendar",
+          "googleAsked": {
+            "as": "owner",
+            "scopes": [
+              "calendar"
+            ]
+          }
+        },
+        {
+          "name": "no hand waited on a timeout",
+          "slowHandsMax": 0
+        }
+      ]
+    }
+  }
+]

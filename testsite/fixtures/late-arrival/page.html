@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wanderplan — Japan, Kyoto stay</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #f6f6f7 }
+  header { background: #1b2a41; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+          margin-bottom: 1rem }
+  .card h2 { margin: 0 0 .25rem; font-size: 1.05rem }
+  .stay { color: #555; font-size: .9rem; margin: 0 0 .75rem }
+  label { display: block; margin: .5rem 0 .25rem; color: #444 }
+  input, textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .35rem .5rem;
+                    border: 1px solid #bbb; border-radius: 4px }
+  textarea { min-height: 4rem }
+  .save { margin-top: .75rem }
+  .save button { font: inherit; padding: .5rem 1rem; cursor: pointer }
+  .ok { background: #e8f6ec; border: 1px solid #9c9; padding: 1rem; border-radius: 6px }
+</style>
+</head>
+<body>
+<header><strong>Wanderplan</strong> — Japan, 6–10 December</header>
+<main>
+  <div data-unless="saved">
+    <h1>Lodging</h1>
+    <form method="post" action="/fixtures/late-arrival/save?saved=1">
+      <div class="card">
+        <h2>Yanagiya</h2>
+        <p class="stay">Kyoto · 8–10 Dec · booked direct</p>
+        <label for="contact-name">Front desk contact</label>
+        <input type="text" id="contact-name" name="contact_name">
+        <label for="contact-email">Front desk email</label>
+        <input type="email" id="contact-email" name="contact_email">
+        <label for="arrival-note">Arrival note</label>
+        <textarea id="arrival-note" name="arrival_note"></textarea>
+      </div>
+      <p class="save"><button type="submit" id="save-stay" name="save" value="1">Save</button></p>
+    </form>
+  </div>
+  <div class="card ok" data-when="saved" hidden>
+    <h2>Your stay is saved.</h2>
+    <p>The Yanagiya card is up to date.</p>
+  </div>
+</main>
+</body>
+</html>

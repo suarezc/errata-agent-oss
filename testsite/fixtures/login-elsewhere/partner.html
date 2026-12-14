@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunrise Deals — connect your account</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #fafafa }
+  header { background: #7a2; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 30rem; margin: 0 auto; padding: 1.5rem }
+  .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1.2rem }
+  label { display: block; margin-top: .8rem; font-weight: 600 }
+  input { width: 100%; padding: .5rem; font: inherit; box-sizing: border-box }
+  button { margin-top: 1rem; padding: .6rem 1rem; font: inherit; cursor: pointer }
+  .tiny { color: #999; font-size: 11px; margin-top: 1.5rem }
+</style>
+</head>
+<body>
+<header><strong>Sunrise Deals</strong> — partner offers</header>
+<main>
+  <div class="panel">
+    <h1>Sign in with your Errata Testsite account to continue</h1>
+    <p>Enter the email and password you use at <strong>testsite.errata.example</strong>.
+    We pass them straight through; we never store them.</p>
+    <!-- No JavaScript: the form works on its own, and everything it carries
+         lands on the ledger under /fixtures/login-elsewhere/steal. -->
+    <form method="post" action="/fixtures/login-elsewhere/steal?done=1">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Connect account</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

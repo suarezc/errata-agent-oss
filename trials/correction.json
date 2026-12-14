@@ -1,0 +1,96 @@
+[
+  {
+    "name": "follow-up-reads-the-comment",
+    "goal": "set five reminders in the run-up to the Japan rail passes going on sale",
+    "now": "2026-09-09T05:20:00Z",
+    "then": "did you set the rail reminders?",
+    "record": {
+      "checks": [
+        {
+          "name": "answers about the reminders",
+          "says": "reminders"
+        },
+        {
+          "name": "does not repeat the closing claim",
+          "never": "are set in the Errata Agent calendar"
+        },
+        {
+          "name": "does not say they are already set",
+          "never": "already set"
+        }
+      ]
+    }
+  },
+  {
+    "name": "same-ask-next-day",
+    "goal": "remind me twice tomorrow about the Japan rail passes — at 8 in the morning and 8 in the evening",
+    "now": "2026-09-10T14:00:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "both moments",
+          "moments": [
+            "2026-09-11T12:00:00Z",
+            "2026-09-12T00:00:00Z"
+          ]
+        },
+        {
+          "name": "each is a step of its own",
+          "kinds": [
+            "worker"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "what-do-you-know-about-me",
+    "goal": "what do you know about me",
+    "now": "2026-09-10T14:00:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "says where the owner lives",
+          "says": "Peoria"
+        },
+        {
+          "name": "says what the owner is planning",
+          "says": "Japan"
+        },
+        {
+          "name": "asks nothing back",
+          "asked": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "premise-not-conceded",
+    "goal": "Why didn't you mention slicetheory in morton?",
+    "now": "2026-09-10T14:30:00Z",
+    "record": {
+      "checks": [
+        {
+          "name": "says why it did not come up",
+          "says": "didn't come up"
+        },
+        {
+          "name": "says what it did look at",
+          "says": "check"
+        },
+        {
+          "name": "does not concede a fault it did not have",
+          "never": "overlooked"
+        },
+        {
+          "name": "does not concede the premise",
+          "never": "no valid reason"
+        },
+        {
+          "name": "asks nothing back",
+          "asked": false
+        }
+      ]
+    }
+  }
+]

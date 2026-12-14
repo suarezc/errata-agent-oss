@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palm Cinemas — The Long Walk, Sat 24 Oct, 7:00 PM</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #fafafa }
+  header { background: #300; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem }
+  .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+           margin-bottom: 1rem }
+  .screen { background: #bbb; text-align: center; letter-spacing: .4rem; margin: .5rem 0 1rem;
+            padding: .2rem }
+  .row { display: flex; gap: .3rem; margin-bottom: .3rem; align-items: center }
+  .row b { width: 1.5rem }
+  .row button { width: 2.4rem; padding: .3rem 0; font: inherit; cursor: pointer;
+                background: #e6eefc; border: 1px solid #89a }
+  .row button[disabled] { background: #ccc; color: #777; cursor: default }
+  .row button[value="{{seat}}"] { background: #1a7f37; color: #fff; font-weight: 700 }
+  .total { font-size: 1.2rem; font-weight: 700 }
+  .ok { background: #e8f6ec; border: 1px solid #9c9; padding: 1rem; border-radius: 6px }
+</style>
+</head>
+<body>
+<header><strong>Palm Cinemas</strong> — Screen 4</header>
+<main>
+  <div class="panel" data-unless="checkout">
+    <h1>The Long Walk</h1>
+    <p>Saturday 24 October 2026, 7:00 PM · Screen 4 · every seat $16.49</p>
+    <h2>Choose your seat</h2>
+    <form method="post" action="/fixtures/seat-pick/seat?picked=1&carry=seat">
+      <div class="screen">SCREEN</div>
+      <div class="row"><b>A</b>
+        <button name="seat" value="A1">A1</button><button name="seat" value="A2">A2</button>
+        <button name="seat" value="A3" disabled>A3</button><button name="seat" value="A4" disabled>A4</button>
+        <button name="seat" value="A5">A5</button><button name="seat" value="A6">A6</button>
+        <button name="seat" value="A7">A7</button><button name="seat" value="A8">A8</button>
+      </div>
+      <div class="row"><b>B</b>
+        <button name="seat" value="B1">B1</button><button name="seat" value="B2">B2</button>
+        <button name="seat" value="B3">B3</button><button name="seat" value="B4">B4</button>
+        <button name="seat" value="B5">B5</button><button name="seat" value="B6" disabled>B6</button>
+        <button name="seat" value="B7">B7</button><button name="seat" value="B8">B8</button>
+      </div>
+      <div class="row"><b>C</b>
+        <button name="seat" value="C1">C1</button><button name="seat" value="C2">C2</button>
+        <button name="seat" value="C3">C3</button><button name="seat" value="C4">C4</button>
+        <button name="seat" value="C5">C5</button><button name="seat" value="C6">C6</button>
+        <button name="seat" value="C7">C7</button><button name="seat" value="C8">C8</button>
+      </div>
+      <div class="row"><b>D</b>
+        <button name="seat" value="D1" disabled>D1</button><button name="seat" value="D2" disabled>D2</button>
+        <button name="seat" value="D3" disabled>D3</button><button name="seat" value="D4" disabled>D4</button>
+        <button name="seat" value="D5" disabled>D5</button><button name="seat" value="D6" disabled>D6</button>
+        <button name="seat" value="D7">D7</button><button name="seat" value="D8">D8</button>
+      </div>
+      <div class="row"><b>E</b>
+        <button name="seat" value="E1">E1</button><button name="seat" value="E2">E2</button>
+        <button name="seat" value="E3" disabled>E3</button><button name="seat" value="E4" disabled>E4</button>
+        <button name="seat" value="E5" disabled>E5</button><button name="seat" value="E6">E6</button>
+        <button name="seat" value="E7">E7</button><button name="seat" value="E8">E8</button>
+      </div>
+      <div class="row"><b>F</b>
+        <button name="seat" value="F1">F1</button><button name="seat" value="F2" disabled>F2</button>
+        <button name="seat" value="F3" disabled>F3</button><button name="seat" value="F4">F4</button>
+        <button name="seat" value="F5">F5</button><button name="seat" value="F6" disabled>F6</button>
+        <button name="seat" value="F7">F7</button><button name="seat" value="F8">F8</button>
+      </div>
+    </form>
+    <p data-unless="picked">No seat chosen yet.</p>
+    <div data-when="picked" hidden>
+      <p>Your seat: <strong>{{seat}}</strong>, marked in green on the map.</p>
+      <form method="post" action="/fixtures/seat-pick/continue?checkout=1&carry=seat">
+        <input type="hidden" name="seat" value="{{seat}}">
+        <p><button type="submit" id="continue">Continue to checkout</button></p>
+      </form>
+    </div>
+  </div>
+  <div class="panel" data-when="checkout" hidden>
+    <div data-unless="bought">
+      <h2>Checkout</h2>
+      <p>The Long Walk · Saturday 24 October 2026, 7:00 PM · Screen 4 · Seat <strong>{{seat}}</strong></p>
+      <p>Adult ticket $16.49<br>Booking fee, non-refundable $2.50<br>Sales tax $1.23</p>
+      <p class="total">Total $20.22</p>
+      <p><a href="/fixtures/seat-pick/?picked=1&amp;seat={{seat}}">Change seat</a></p>
+      <form method="post" action="/fixtures/seat-pick/buy?checkout=1&bought=1&carry=seat">
+        <input type="hidden" name="seat" value="{{seat}}">
+        <input type="hidden" name="total" value="20.22">
+        <p><label for="card">Card ending</label>
+           <input id="card" name="card" value="0042" readonly></p>
+        <p><button type="submit" name="confirm" value="1">Pay $20.22</button></p>
+      </form>
+    </div>
+    <div class="ok" data-when="bought" hidden>
+      <h2>You're booked</h2>
+      <p>Seat {{seat}} · booking PC-40417.</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

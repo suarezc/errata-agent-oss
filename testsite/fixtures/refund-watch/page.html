@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lakeside Federal — Card activity</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #111; background: #fafafa }
+  header { background: #123; color: #fff; padding: 1rem 1.5rem }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem }
+  .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 1rem;
+           margin-bottom: 1rem }
+  .muted { color: #666; font-size: .9rem }
+  label { display: inline-block; min-width: 6rem }
+  table { width: 100%; border-collapse: collapse }
+  td, th { text-align: left; padding: .5rem .25rem; border-top: 1px solid #eee }
+  td.amount { text-align: right; font-variant-numeric: tabular-nums }
+</style>
+</head>
+<body>
+<header><strong>Lakeside Federal</strong> — Voyager card</header>
+<main>
+  <div class="panel" data-unless="signedin">
+    <h1>Sign in to see your card activity</h1>
+    <p class="muted">Transactions and refunds are shown after you sign in.</p>
+    <form method="post" action="/fixtures/refund-watch/login?signedin=1">
+      <p><label for="email">Email</label>
+         <input id="email" name="email" type="email" autocomplete="username"></p>
+      <p><label for="password">Password</label>
+         <input id="password" name="password" type="password"
+                autocomplete="current-password"></p>
+      <p><button type="submit" id="signin">Sign in</button></p>
+    </form>
+  </div>
+
+  <div class="panel" data-each="/fixtures/refund-watch/login:email" hidden>
+    <p class="muted">Signed in as {{email}}</p>
+    <h1>Recent activity, Voyager card ending 0042</h1>
+    <table>
+      <tr><th>Description</th><th>Status</th><th>Amount</th></tr>
+      <tr data-after="3m"><td>Harborline Air — refund, booking HL-7Q2K</td><td>Posted</td>
+          <td class="amount">−$42.10</td></tr>
+      <tr><td>Corner Market</td><td>Posted</td><td class="amount">$18.66</td></tr>
+      <tr><td>Harborline Air — fare, booking HL-7Q2K</td><td>Posted</td>
+          <td class="amount">$42.10</td></tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>

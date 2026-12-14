@@ -1,0 +1,20 @@
+# The server's data directory: the SQLite file, the vault key and the browser profile.
+data/
+# Build output.
+out/
+# A test run redirected to a file beside the tree, which is how the gate is
+# read and is not part of it.
+*.log
+.env
+# What the Playwright MCP server drops beside whatever directory it was run
+# from: console logs and page dumps, none of it the record.
+.playwright-mcp/
+# An instance's own environment: its token, its keys, its phone number. The
+# example beside them is what is checked in.
+.claude/
+# Scratch beside the tree: node compile cache and test temp dirs.
+.tmp/
+# Backups of an instance environment: keys and tokens.
+.env.bak-*
+# The strings scripts/oss-check.sh looks for. They are the strings themselves.
+.oss-check-patterns

@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>errata-agent</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa; --fg: #16150f; --dim: #6b6a62; --line: #dedcd3;
+    --card: #ffffff; --accent: #1f5f3f; --warn: #8a3b12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15150f; --fg:#eceade; --dim:#9b998e; --line:#33322a;
+            --card:#1d1d16; --accent:#7fc79f; --warn:#e0a06a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 ui-sans-serif,system-ui,sans-serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1.25rem 6rem; }
+  h1 { font-size:1.1rem; letter-spacing:.02em; margin:0 0 1rem; }
+  h2 { font-size:.85rem; text-transform:uppercase; letter-spacing:.08em; color:var(--dim);
+       margin:2rem 0 .6rem; font-weight:600; }
+  a { color: var(--accent); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px;
+          padding:.9rem 1rem; margin-bottom:.6rem; }
+  label { display:block; font-size:.8rem; color:var(--dim); margin:.6rem 0 .2rem; }
+  input, textarea, select { width:100%; font:inherit; color:inherit; background:var(--bg);
+    border:1px solid var(--line); border-radius:6px; padding:.45rem .55rem; }
+  textarea { min-height:5rem; resize:vertical; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:inherit;
+    border-radius:6px; padding:.4rem .8rem; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.quiet { border-color:transparent; color:var(--dim); padding:.4rem .5rem; }
+  button.quiet:hover { border-color:var(--line); color:inherit; }
+  .row { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .dim { color:var(--dim); }
+  .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.85em; }
+  .pill { font-size:.72rem; text-transform:uppercase; letter-spacing:.06em;
+    border:1px solid var(--line); border-radius:999px; padding:.05rem .45rem; color:var(--dim); }
+  .pill.open,.pill.done,.pill.executed { color:var(--accent); border-color:var(--accent); }
+  .pill.failed,.pill.cancelled,.pill.declined { color:var(--warn); border-color:var(--warn); }
+  .pill.pending,.pill.needs_input { color:var(--warn); border-color:var(--warn); }
+  details { margin-top:.5rem; }
+  summary { cursor:pointer; color:var(--dim); font-size:.85rem; }
+  .answer h2,.answer h3,.answer h4 { margin:.9rem 0 .3rem; font-size:1.05rem; }
+  .answer p,.answer li { line-height:1.5; margin:.35rem 0; }
+  .answer ul,.answer ol { padding-left:1.3rem; }
+  pre { white-space:pre-wrap; word-break:break-word; background:var(--bg);
+    border:1px solid var(--line); border-radius:6px; padding:.6rem; margin:.5rem 0 0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82rem; }
+  ul.plain { list-style:none; margin:0; padding:0; }
+  img.shot { display:block; width:100%; max-width:44rem; margin:.5rem 0 0;
+    border:1px solid var(--line); border-radius:6px; background:var(--bg); }
+  .live { display:inline-block; margin-top:.5rem; font-size:.85rem; }
+  .error { color:var(--warn); margin:.5rem 0; }
+  .owner-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap:0 .6rem; }
+  .split { display:grid; grid-template-columns: 1fr; gap:1rem; }
+  @media (min-width: 52rem) { .split { grid-template-columns: 22rem 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>errata-agent <span id="status" class="dim" style="font-size:.6em;font-weight:normal"></span></h1>
+  <!-- The two other readings of the same record — the graph and the numbers —
+       and the agent's own homepage, which is the page its browser starts on.
+       That link carries the token in the query where there is one, because an
+       <a> cannot send a header; a browser holding the owner's session cookie
+       needs neither. The href is filled in once either is known. -->
+  <p class="dim" style="margin:.1rem 0 1rem;font-size:.85rem">
+    <a href="/graph.html">The record</a> · <a href="/metrics.html">The numbers</a>
+    · <a href="/gate.html">The gate</a>
+    · <a href="/vault.html">The vault</a>
+    · <a id="home-link" href="/home">Home</a>
+    · <a id="owner-link" href="#">Your page</a></p>
+
+  <div id="auth" class="card" hidden>
+    <label for="token">Server token</label>
+    <div class="row">
+      <input id="token" type="password" placeholder="paste the server token (data/token)" style="flex:1">
+      <button class="primary" id="save-token">Use it</button>
+    </div>
+    <p class="dim" style="margin:.6rem 0 0">Kept in this browser only.</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="split">
+      <div>
+        <h2>About you</h2>
+        <details class="card" id="about">
+          <summary id="about-summary">Not set — the agent has no idea who it is buying for.</summary>
+          <div class="owner-grid">
+            <div><label for="o-name">Name</label><input id="o-name" data-owner="name"></div>
+            <div><label for="o-email">Email</label><input id="o-email" data-owner="email"></div>
+            <div><label for="o-phone">Phone</label><input id="o-phone" data-owner="phone"></div>
+            <div><label for="o-city">City</label><input id="o-city" data-owner="city"></div>
+            <div><label for="o-region">State or region</label><input id="o-region" data-owner="region"></div>
+            <div><label for="o-postalCode">Postal code</label><input id="o-postalCode" data-owner="postalCode"></div>
+            <div><label for="o-country">Country</label><input id="o-country" data-owner="country"></div>
+            <div><label for="o-timezone">Timezone — an IANA name like America/New_York, not EST</label><input id="o-timezone" data-owner="timezone" placeholder="America/New_York"></div>
+            <div><label for="o-homeZip">Home ZIP (what “near me” means)</label><input id="o-homeZip" data-owner="homeZip"></div>
+          </div>
+          <label for="o-address">Address</label>
+          <textarea id="o-address" data-owner="address" style="min-height:3.5rem"></textarea>
+          <label for="o-notes">Notes — preferences and standing facts, in your own words</label>
+          <textarea id="o-notes" data-owner="notes"
+            placeholder="I prefer aisle seats. No seafood. My partner is Dana."></textarea>
+          <p class="dim" style="margin:.6rem 0 0">Cards, addresses and phone numbers go in
+            <a href="/vault.html">the vault</a>, where a worker types them by reference and
+            never reads them. Every spend is still put to you first.</p>
+          <div class="row" style="margin-top:.6rem">
+            <button class="primary" id="save-owner">Save</button>
+            <span class="dim" id="owner-saved"></span>
+          </div>
+        </details>
+
+        <h2>Memory</h2>
+        <div class="card" id="memory"><p class="dim">Nothing kept yet.</p></div>
+
+        <h2 id="unexpressed-heading" hidden>Shape feedback</h2>
+        <div class="card" id="unexpressed" hidden></div>
+
+        <h2>Standing</h2>
+        <ul class="plain" id="standing"></ul>
+        <details class="card" id="new-standing">
+          <summary>New standing document</summary>
+          <label for="std-title">Title</label>
+          <input id="std-title" placeholder="New York, October">
+          <label for="std-new-brief">Brief — what this is, in your own words</label>
+          <textarea id="std-new-brief" style="min-height:3.5rem"
+            placeholder="NYC, Oct 10–14, two of us, mid budget, no seafood"></textarea>
+          <div class="row" style="margin-top:.6rem">
+            <button class="primary" id="create-standing">Open it</button>
+            <span class="error" id="standing-error"></span>
+          </div>
+        </details>
+
+        <h2>Ask</h2>
+        <div class="card">
+          <label for="goal">Goal</label>
+          <textarea id="goal" placeholder="What should the agent do?"></textarea>
+          <label for="not-before">Start at (optional — the moment this task is <em>for</em>;
+            the agent gets everything ready in the minutes before it)</label>
+          <input id="not-before" type="datetime-local">
+          <label>Sources</label>
+          <ul class="plain" id="sources"></ul>
+          <div class="row" style="margin-top:.8rem">
+            <button class="primary" id="start">Start the task</button>
+            <button id="add-source">Add a source…</button>
+          </div>
+          <div id="ask-error" class="error"></div>
+        </div>
+
+
+        <h2>Tasks</h2>
+        <ul class="plain" id="tasks"></ul>
+
+        <h2 id="trips-heading" hidden>Trips</h2>
+        <ul class="plain" id="trips"></ul>
+      </div>
+
+      <div>
+        <h2 id="right-heading">Thread</h2>
+        <div id="thread"><p class="dim">Pick a standing document or a task.</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  // The token is for programs and the LAN. A phone that tapped the link the
+  // owner asked for holds a cookie instead, which fetch sends on its own for
+  // same-origin calls — so the header goes out only where a token has been
+  // saved, and a default here would send a wrong one and be refused.
+  const KEY = "errata-agent-token";
+  let token = localStorage.getItem(KEY) || "";
+  let openTask = null;
+  let openStanding = null;
+  let timer = null;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (cents) => (cents < 0 ? "-" : "") + "$" +
+    (Math.abs(cents) / 100).toFixed(2);
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, {
+      ...options,
+      headers: authHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || res.statusText);
+    return body;
+  }
+
+  // The headers every call goes out with: the content type always, the
+  // bearer only where there is a token to send.
+  function authHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = "Bearer " + token;
+    return headers;
+  }
+
+  function showAuth(show) {
+    $("auth").hidden = !show;
+    $("app").hidden = show;
+  }
+
+  $("save-token").addEventListener("click", () => {
+    token = $("token").value.trim();
+    localStorage.setItem(KEY, token);
+    start();
+  });
+
+  $("add-source").addEventListener("click", async () => {
+    const title = prompt("Title for the source?");
+    if (!title) return;
+    const body = prompt("Paste the text (.md or .txt content):");
+    if (!body) return;
+    try {
+      await api("/sources", { method: "POST", body: JSON.stringify({ title, body }) });
+      await loadSources();
+    } catch (err) { $("ask-error").textContent = err.message; }
+  });
+
+  $("start").addEventListener("click", async () => {
+    $("ask-error").textContent = "";
+    const sourceIds = [...document.querySelectorAll("#sources input:checked")].map((i) => i.value);
+    try {
+      const task = await api("/tasks", {
+        method: "POST",
+        body: JSON.stringify({
+          goal: $("goal").value,
+          notBefore: rfc3339($("not-before").value),
+          sourceIds,
+        }),
+      });
+      openTask = task.id; openStanding = null; lastThread = "";
+      $("goal").value = ""; $("not-before").value = "";
+      await refresh();
+    } catch (err) { $("ask-error").textContent = err.message; }
+  });
+
+  // The profile every prompt carries. It is edited here and nowhere else:
+  // an answer the agent asks for is an answer to that question, never a
+  // silent edit to who the owner is.
+  const ownerInputs = () => [...document.querySelectorAll("[data-owner]")];
+
+  async function loadOwner() {
+    const owner = await api("/owner");
+    for (const el of ownerInputs()) el.value = owner[el.dataset.owner] || "";
+    const filled = ownerInputs().filter((el) => el.value.trim()).length;
+    $("about-summary").textContent = filled
+      ? `${owner.name || "Set"} · ${owner.email || ""} ${owner.phone || ""}`.trim()
+      : "Not set — the agent has no idea who it is buying for.";
+  }
+
+  $("save-owner").addEventListener("click", async () => {
+    const update = {};
+    for (const el of ownerInputs()) update[el.dataset.owner] = el.value.trim();
+    try {
+      await api("/owner", { method: "PUT", body: JSON.stringify(update) });
+      $("owner-saved").textContent = "Saved.";
+      setTimeout(() => { $("owner-saved").textContent = ""; }, 2000);
+      await loadOwner();
+    } catch (err) { $("owner-saved").textContent = err.message; }
+  });
+
+  // What the agent knows about the owner, to read. Nothing on this page
+  // writes it: the preference files are the writer's, and what the owner
+  // wants changed about them they say to the agent in their own words.
+  let lastMemories = "";
+  async function loadMemories() {
+    const files = await api("/preferences");
+    const raw = JSON.stringify(files);
+    if (raw === lastMemories) return;
+    lastMemories = raw;
+    $("memory").innerHTML = files.length
+      ? files.map((f) => `<div style="margin:.4rem 0">
+          <div class="mono">${esc(f.id)}</div>
+          <p style="white-space:pre-wrap;margin:.2rem 0 0">${esc(f.text)}</p></div>`).join("")
+      : `<p class="dim">Nothing kept yet.</p>`;
+  }
+
+  // What the shapes could not carry. Every turn answers in a fixed shape, and
+  // a model that meant something outside one may say so in `unexpressed`.
+  // Nothing reads it at the time; this is where it is read later. Grouped by
+  // function, because the question is which shape is short — one remark about
+  // `route` is a model having a moment, eleven is a field that should exist.
+  let lastUnexpressed = "";
+  async function loadUnexpressed() {
+    const rollup = await api("/unexpressed");
+    const raw = JSON.stringify(rollup);
+    if (raw === lastUnexpressed) return;
+    lastUnexpressed = raw;
+    const any = rollup.total > 0;
+    $("unexpressed-heading").hidden = !any;
+    $("unexpressed").hidden = !any;
+    if (!any) return;
+    $("unexpressed").innerHTML = rollup.functions.map((f) => `
+      <div style="margin:.4rem 0">
+        <div class="row"><span class="mono">${esc(f.function)}</span>
+          <span class="dim">${f.count}</span></div>
+        ${f.notes.slice(0, 5).map((n) => `<p class="dim" style="margin:.2rem 0 0">
+          ${esc(n.text)}${n.taskId ? ` <span class="mono">${esc(n.taskId)}</span>` : ""}</p>`).join("")}
+      </div>`).join("");
+  }
+
+  // The durable thing. A task closes; a standing document does not — it keeps
+  // the owner's brief and the agent's notes on where that subject stands, and
+  // any plan may read it.
+  let lastStandingList = "";
+  async function loadStanding() {
+    const documents = await api("/standing");
+    const raw = JSON.stringify(documents);
+    if (raw !== lastStandingList) {
+      lastStandingList = raw;
+      $("standing").innerHTML = documents.length
+        ? documents.map((d) => `<li class="card" style="cursor:pointer" data-standing="${esc(d.id)}">
+            <div class="row"><strong>${esc(d.title)}</strong>
+              ${d.status === "completed" ? `<span class="pill">completed</span>` : ""}</div>
+            <div class="dim">${esc(when(d.updatedAt))}${d.tasks
+              ? " · " + d.tasks + " task" + (d.tasks === 1 ? "" : "s") : ""}${
+              d.openTasks ? " · " + d.openTasks + " open" : ""}</div>
+            </li>`).join("")
+        : `<li class="dim">None yet. A standing document is the trip, the store, the lease —
+             the subject the work keeps coming back to.</li>`;
+      for (const el of document.querySelectorAll("[data-standing]")) {
+        el.addEventListener("click", () => openStandingDocument(el.dataset.standing));
+      }
+    }
+  }
+
+  function openStandingDocument(id) {
+    openStanding = id; openTask = null; lastStandingView = ""; lastThread = "";
+    refresh().catch(() => {});
+  }
+
+  // A moment the owner typed, as the server reads times: RFC3339 with this
+  // browser's own offset. The input gives local wall-clock time and nothing
+  // else, so the offset is the one thing that has to be added rather than
+  // assumed.
+  function rfc3339(local) {
+    if (!local) return "";
+    const at = new Date(local);
+    if (isNaN(at.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    const offset = -at.getTimezoneOffset();
+    const sign = offset < 0 ? "-" : "+";
+    const abs = Math.abs(offset);
+    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}` +
+      `T${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}` +
+      `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  }
+
+  // And back: a moment as this browser shows it.
+  function moment(at) {
+    const when = new Date(at);
+    return isNaN(when.getTime()) ? at : when.toLocaleString();
+  }
+
+  // "3 minutes ago", down to the day. The list is ordered by this, so it has
+  // to be legible at a glance.
+  function when(at) {
+    const ms = Date.now() - Date.parse(at);
+    if (!(ms >= 0)) return "just now";
+    const minutes = Math.round(ms / 60000);
+    if (minutes < 1) return "just now";
+    if (minutes < 60) return minutes + " min ago";
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return hours + "h ago";
+    return Math.round(hours / 24) + "d ago";
+  }
+
+  $("create-standing").addEventListener("click", async () => {
+    $("standing-error").textContent = "";
+    try {
+      const document_ = await api("/standing", {
+        method: "POST",
+        body: JSON.stringify({ title: $("std-title").value, brief: $("std-new-brief").value }),
+      });
+      $("std-title").value = ""; $("std-new-brief").value = "";
+      $("new-standing").open = false;
+      lastStandingList = "";
+      openStandingDocument(document_.id);
+    } catch (err) { $("standing-error").textContent = err.message; }
+  });
+
+  // A standing document, whole: the brief the owner wrote, the notes the agent
+  // keeps, everything those notes draw on, and the work that has read it.
+  let lastStandingView = "";
+  async function renderStanding() {
+    const view = await api("/standing/" + openStanding);
+    const raw = JSON.stringify(view);
+    if (raw === lastStandingView) return;
+    lastStandingView = raw;
+    // The poll rewrites the whole view; without this, a source you opened to
+    // read snapped shut two seconds later.
+    const wasOpen = new Set([...$("thread").querySelectorAll("details[open][data-key]")]
+      .map((d) => d.dataset.key));
+    const typed = $("std-brief") ? $("std-brief").value : null;
+    const d = view.document;
+    $("right-heading").textContent = "Standing document";
+    $("thread").innerHTML = `
+      <div class="card">
+        <div class="row"><span class="mono dim">${esc(d.id)}</span>
+          <strong>${esc(d.title)}</strong>
+          ${d.status === "completed" ? `<span class="pill">completed</span>` : ""}</div>
+        <label for="std-brief">Brief — what this is, in your words. Every plan reads it.</label>
+        <textarea id="std-brief" style="min-height:3.5rem">${esc(d.brief)}</textarea>
+        <div class="row" style="margin-top:.5rem">
+          <button class="primary" id="save-standing-brief">Save the brief</button>
+          <button class="quiet" id="standing-status">${d.status === "completed"
+            ? "Mark active" : "Mark completed"}</button>
+          <span class="dim" id="standing-saved"></span></div>
+        ${errorSlot("thread")}
+      </div>
+
+      <h2>What the agent knows</h2>
+      <div class="card answer">${d.notes
+        ? md(d.notes) + `<p class="dim" style="margin-top:.6rem">Version ${esc(d.version)} —
+            rewritten when a task about this lands.</p>`
+        : `<p class="dim">Nothing yet. The first task that reads this writes it.</p>`}</div>
+
+      <h2 id="standing-sources">What it draws on</h2>
+      ${view.sources.length ? view.sources.map(documentHTML).join("")
+        : `<p class="dim">Nothing yet. What the workers write — a guide, a shortlist, a memo —
+             is collected here, and the notes above refer to it by id.</p>`}
+
+      <h2>Tasks that read it</h2>
+      ${view.tasks.length ? view.tasks.map((t) => `
+        <div class="card" style="cursor:pointer" data-open-task="${esc(t.id)}">
+          <div class="row"><span class="mono dim">${esc(t.id)}</span>
+            <span class="pill ${esc(t.status)}">${esc(t.status)}</span></div>
+          <div>${esc(t.goal)}</div></div>`).join("")
+        : `<p class="dim">No task has been given this to read yet. Ask for something about it
+             on the left, and the plan will name it.</p>`}`;
+
+    if (typed !== null) $("std-brief").value = typed;
+    for (const el of $("thread").querySelectorAll("details[data-key]")) {
+      if (wasOpen.has(el.dataset.key)) el.open = true;
+    }
+
+    $("save-standing-brief").addEventListener("click", async () => {
+      $("standing-saved").textContent = "Saving…";
+      try {
+        await api("/standing/" + openStanding, {
+          method: "PUT", body: JSON.stringify({ brief: $("std-brief").value }),
+        });
+        $("standing-saved").textContent = "Saved.";
+        lastStandingView = ""; lastStandingList = "";
+        await refresh();
+      } catch (err) { $("standing-saved").textContent = err.message; }
+    });
+    $("standing-status").addEventListener("click", async () => {
+      await api("/standing/" + openStanding, {
+        method: "PUT",
+        body: JSON.stringify({ status: d.status === "completed" ? "active" : "completed" }),
+      });
+      lastStandingList = ""; lastStandingView = "";
+      await refresh();
+    });
+    wire("data-open-task", async (id) => { openTask = id; lastThread = ""; });
+    wire("data-flag-artifact", (id) => flag("/artifacts/" + id + "/flag"));
+    paintError();
+  }
+
+  async function loadSources() {
+    const sources = await api("/sources");
+    $("sources").innerHTML = sources.length
+      ? sources.map((s) => `<li><label class="row" style="color:inherit">
+          <input type="checkbox" value="${esc(s.id)}" style="width:auto">
+          <span>${esc(s.title)} <span class="mono dim">${esc(s.id)}</span></span></label></li>`).join("")
+      : `<li class="dim">None yet.</li>`;
+  }
+
+  // Every task there is, newest first. A task is not inside anything any
+  // more: what it was about is the standing documents its steps read, and
+  // those are on the task's own page and on theirs.
+  async function loadTasks() {
+    const tasks = await api("/tasks");
+    $("tasks").innerHTML = tasks.length
+      ? tasks.map((t) => `<li class="card" style="cursor:pointer" data-task="${esc(t.id)}">
+          <div class="row"><span class="mono dim">${esc(t.id)}</span>
+          <span class="pill ${esc(t.status)}">${esc(t.status)}</span>
+          ${t.notBefore ? `<span class="dim">starts ${esc(moment(t.notBefore))}</span>` : ""}</div>
+          <div>${esc(t.goal)}</div></li>`).join("")
+      : `<li class="dim">No tasks yet.</li>`;
+    for (const el of document.querySelectorAll("[data-task]")) {
+      el.addEventListener("click", () => {
+        openTask = el.dataset.task; openStanding = null; lastThread = ""; refresh();
+      });
+    }
+  }
+
+  // A browser step is running: show where it is. The live view is the
+  // browser itself (that is where a CAPTCHA gets solved); the latest shot is
+  // the same picture the worker is looking at, re-fetched every poll.
+  // An <img> and an <a> cannot send a header, so these carry the token in
+  // the query where there is one — and nothing where there is not, because a
+  // browser holding the cookie sends it on its own.
+  const withToken = (path) =>
+    token ? path + "?token=" + encodeURIComponent(token) : path;
+  // The same, with one more parameter on the end, which has to know whether
+  // the token already opened a query string.
+  const withTokenAnd = (path, extra) =>
+    withToken(path) + (token ? "&" : "?") + extra;
+
+  function browserHTML(step) {
+    const live = step.meta && step.meta.liveView;
+    const last = step.meta && step.meta.lastAction;
+    const kept = step.meta && step.meta.keptUntil;
+    const running = step.status === "claimed";
+    if (!live && !running) return "";
+    let html = "";
+    if (live) {
+      html += `<a class="live" href="${esc(live)}" target="_blank" rel="noreferrer">
+        Watch or take over this browser →</a>`;
+    }
+    // A step that ended on you keeps its browser: the page you were sent to
+    // is still there, and it says for how long.
+    if (kept) {
+      const left = Math.round((Date.parse(kept) - Date.now()) / 60000);
+      html += `<div class="dim" style="margin-top:.3rem">${left > 0
+        ? "This browser is being held open for " + left + " more minute(s)."
+        : "This browser was being held open, and its time is up."}</div>`;
+    }
+    if (last) {
+      // What it just did, in the words the record uses: the tool's name and
+      // the arguments it was called with.
+      html += `<div class="mono dim" style="margin-top:.4rem">${esc(last)}</div>`;
+    }
+    if (running) {
+      // shotTick busts the cache without making the URL change every render,
+      // which would restart the download mid-flight.
+      html += `<img class="shot" alt="the browser, a moment ago"
+        src="${esc(withTokenAnd("/steps/" + step.id + "/latest-shot", "t=" + shotTick))}"
+        onerror="this.style.display='none'">`;
+    }
+    return html;
+  }
+
+  // A step somebody looked at twice. When a worker says it is blocked, a
+  // better model reads the same record before you are asked — this is what
+  // it said, either way it went.
+  function reviewHTML(step) {
+    const review = step.meta && step.meta.review;
+    if (!review || !review.reason) return "";
+    const head = review.stuck ? "Second opinion agreed" : "Second opinion: not blocked";
+    return `<p class="dim" style="margin:.4rem 0 0">${esc(head)} — ${esc(review.reason)}</p>`;
+  }
+
+  function stepHTML(step, taskOpen) {
+    return `<div class="card">
+      <div class="row"><span class="mono dim">${esc(step.id)}</span>
+        <strong>${esc(step.title)}</strong>
+        <span class="pill">${esc(step.kind)}</span>
+        <span class="pill ${esc(step.status)}">${esc(step.status)}</span>
+        ${step.meta && step.meta.browser
+          ? `<span class="pill">${esc(step.meta.browser)}</span>` : ""}
+        ${step.status === "failed" && step.meta && step.meta.failureClass
+          ? `<span class="pill failed">${esc(step.meta.failureClass)}</span>` : ""}</div>
+      ${step.status === "waiting" && step.meta && step.meta.waitingUntil
+        ? `<p class="dim" style="margin:.5rem 0 0">Waiting until ${
+            esc(moment(step.meta.waitingUntil))}, holding the page.</p>` : ""}
+      ${step.summary ? `<p style="margin:.5rem 0 0">${esc(step.summary)}</p>` : ""}
+      ${reviewHTML(step)}
+      ${browserHTML(step)}
+      <div class="row" style="margin-top:.5rem">
+        <button class="quiet" data-flag-step="${esc(step.id)}">Flag as wrong</button>
+      </div>
+      ${errorSlot("step-" + step.id)}
+    </div>`;
+  }
+
+  // An artifact with a file behind it is shown, not described: a screenshot
+  // is evidence only if the owner can look at it.
+  const fileOf = (a) => (a.meta && a.meta.path) ? withToken("/artifacts/" + a.id + "/file") : "";
+
+  function artifactBodyHTML(a) {
+    const file = fileOf(a);
+    return (file ? `<img class="shot" alt="${esc(a.title)}" src="${esc(file)}">` : "") +
+      `<pre>${esc(a.body)}</pre>` + sourcesHTML(a);
+  }
+
+  // What an artifact stands on: the pages it was read off, and when each was
+  // read. The system records them as the step touches them, so a figure the
+  // owner is about to act on says how old it is.
+  function sourcesHTML(a) {
+    const sources = (a.meta && Array.isArray(a.meta.sources)) ? a.meta.sources : [];
+    if (!sources.length) return "";
+    const rows = sources.filter((s) => s && s.url).map((s) =>
+      `<div><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>${
+        s.retrieved ? ` <span class="dim">read ${esc(when(s.retrieved))}</span>` : ""}</div>`);
+    if (!rows.length) return "";
+    return `<div class="dim" style="margin-top:.4rem"><strong>Read from</strong></div>` +
+      `<div style="font-size:.85rem">${rows.join("")}</div>`;
+  }
+
+  // Enough Markdown for a report: headings, bullets, numbered lists, bold,
+  // links, paragraphs. Everything is escaped first.
+  function md(text) {
+    const lines = String(text ?? "").split("\n");
+    let html = "", list = null, para = [];
+    const inline = (s) => esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+    const flushPara = () => { if (para.length) { html += `<p>${inline(para.join(" "))}</p>`; para = []; } };
+    const flushList = () => { if (list) { html += `</${list}>`; list = null; } };
+    for (const raw of lines) {
+      const line = raw.replace(/\s+$/, "");
+      const h = /^(#{1,4})\s+(.*)$/.exec(line);
+      const b = /^\s*[-*•]\s+(.*)$/.exec(line);
+      const n = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+      if (h) { flushPara(); flushList(); html += `<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`; }
+      else if (b || n) {
+        flushPara();
+        const kind = b ? "ul" : "ol";
+        if (list !== kind) { flushList(); list = kind; html += `<${kind}>`; }
+        html += `<li>${inline((b || n)[1])}</li>`;
+      }
+      else if (line.trim() === "") { flushPara(); flushList(); }
+      else para.push(line);
+    }
+    flushPara(); flushList();
+    return html;
+  }
+
+  // The answer is what a worker wrote: the latest of them, whatever kind it
+  // labelled itself — a reader's `evidence` payload is a document as much as
+  // a draft is. Screenshots are looked at rather than read. The three kinds
+  // left out are kept off for records from before proposals and questions
+  // became steps of their own. The system's own
+  // closing report (no step) is a run summary and goes last.
+  const isDocument = (a) => Boolean(a.stepId) && !fileOf(a) &&
+    !["question", "proposal", "action"].includes(a.kind);
+
+  // The task's own answer, when the closing turn wrote one: the reply to what
+  // was asked, in the words of whoever did the work. One artifact per task,
+  // kind `answer`, no step behind it — the same single rule the channel finds
+  // it by. Everything the workers wrote is still here, under it.
+  const writtenAnswer = (t) =>
+    t.artifacts.filter((a) => a.kind === "answer" && !a.stepId).pop();
+
+  function answerHTML(t) {
+    const written = t.artifacts.filter(isDocument);
+    const closing = writtenAnswer(t);
+    if (!closing && !written.length) return "";
+    const card = (a, key) => `<div class="card answer" data-key="${key}-${esc(a.id)}">
+        <div class="dim" style="margin-bottom:.3rem">${esc(a.title)}</div>${md(a.body)}
+        <div class="row"><button class="quiet" data-flag-artifact="${esc(a.id)}">Flag as wrong</button></div></div>`;
+    const answer = closing || written[written.length - 1];
+    const others = closing ? written : written.slice(0, -1);
+    return `<h2>Answer</h2>${card(answer, "answer")}
+      ${others.length ? `<h2>Also written</h2>` + others.map((a) => card(a, "written")).join("") : ""}`;
+  }
+
+  function runSummaryHTML(t) {
+    const system = t.artifacts.filter((a) => !a.stepId && a.kind === "report");
+    if (!system.length) return "";
+    const r = system[system.length - 1];
+    return `<details class="card" data-key="run-${esc(r.id)}"><summary>Run summary</summary><div class="answer">${md(r.body)}</div></details>`;
+  }
+
+  // One of the things a standing document draws on: what a worker wrote, in
+  // whatever task wrote it, read here rather than only inside that thread.
+  // The notes above point at these by id, and this is where the id leads.
+  function documentHTML(a) {
+    return `<details class="card" data-key="doc-${esc(a.id)}">
+      <summary><span class="mono">${esc(a.id)}</span> · ${esc(a.kind)} · ${esc(a.title)}</summary>
+      <div class="answer">${md(a.body)}</div>
+      <div class="row">${a.taskId ? `<button class="quiet" data-open-task="${esc(a.taskId)}">Open ${
+        esc(a.taskId)}</button>` : ""}
+        <button class="quiet" data-flag-artifact="${esc(a.id)}">Flag as wrong</button></div>
+      </details>`;
+  }
+
+  function artifactHTML(a) {
+    return `<details class="card" data-key="art-${esc(a.id)}">
+      <summary><span class="mono">${esc(a.id)}</span> · ${esc(a.kind)} · ${esc(a.title)}
+        ${fileOf(a) ? `<span class="pill">image</span>` : ""}</summary>
+      ${artifactBodyHTML(a)}
+      <div class="row"><button class="quiet" data-flag-artifact="${esc(a.id)}">Flag as wrong</button></div>
+      </details>`;
+  }
+
+  // Every time the model trips — the guard fires, a worker gives up, a press
+  // the page refuses, a hand-back, a control that is not there — the page it
+  // tripped on is kept whole under data/trips. This is the list of them: what
+  // kind, where, and the five files each bundle holds.
+  let lastTrips = "";
+  async function loadTrips() {
+    const captured = await api("/trips");
+    const raw = JSON.stringify(captured);
+    if (raw === lastTrips) return;
+    lastTrips = raw;
+    $("trips-heading").hidden = captured.length === 0;
+    $("trips").innerHTML = captured.map((t) => {
+      const files = (t.files || []).map((f) =>
+        `<a href="/trips/${esc(t.id)}/${esc(f)}?token=${encodeURIComponent(token)}"
+            target="_blank" rel="noreferrer">${esc(f)}</a>`).join(" · ");
+      return `<li class="card">
+        <div class="row"><strong>${esc(t.kind)}</strong>
+          <span class="pill">${esc(t.task)} · ${esc(t.step)}</span>
+          <span class="dim">${esc(when(t.at))}</span></div>
+        ${t.url ? `<div class="dim">${esc(t.url)}</div>` : ""}
+        ${t.reason ? `<div>${esc(t.reason)}</div>` : ""}
+        <div class="dim" style="margin-top:.3rem">${files}</div>
+      </li>`;
+    }).join("");
+  }
+
+  let lastThread = "";
+  let shotTick = 0;
+  async function refresh() {
+    await loadTasks();
+    await loadStanding().catch(() => {});
+    await loadMemories().catch(() => {});
+    await loadTrips().catch(() => {});
+    await loadUnexpressed().catch(() => {});
+    if (!openTask) {
+      if (openStanding) await renderStanding();
+      return;
+    }
+    $("right-heading").textContent = "Thread";
+    const t = await api("/tasks/" + openTask);
+    // The poll rewrites the thread; without this, anything you expanded
+    // snapped shut two seconds later. A running browser step is the one
+    // exception: its screenshot changes while nothing else does.
+    const raw = JSON.stringify(t);
+    const running = t.steps.some((s) => s.kind === "browser" && s.status === "claimed");
+    if (raw === lastThread && !running) return;
+    if (running) shotTick++;
+    lastThread = raw;
+    const wasOpen = new Set([...$("thread").querySelectorAll("details[open][data-key]")]
+      .map((d) => d.dataset.key));
+    const taskOpen = t.task.status === "open";
+    $("thread").innerHTML = `
+      ${t.standing && t.standing.length ? `<div class="row" style="margin-bottom:.5rem">` +
+        t.standing.map((d) => `<button class="quiet" data-back-to="${esc(d.id)}">←
+          ${esc(d.title)}</button>`).join("") + `</div>` : ""}
+      <div class="card">
+        <div class="row"><span class="mono dim">${esc(t.task.id)}</span>
+          <span class="pill ${esc(t.task.status)}">${esc(t.task.status)}</span></div>
+        <div style="margin-top:.4rem">${esc(t.task.goal)}</div>
+        ${t.task.notBefore ? `<p class="dim" style="margin:.4rem 0 0">This task is for
+          ${esc(moment(t.task.notBefore))}${t.task.status === "scheduled"
+            ? " — nothing is planned until shortly before it" : ""}.</p>` : ""}
+        ${["open", "scheduled"].includes(t.task.status)
+          ? `<div class="row" style="margin-top:.7rem">
+               <button data-cancel="${esc(t.task.id)}">Cancel the task</button>
+             </div>` : ""}
+        ${errorSlot("thread")}
+      </div>
+      ${answerHTML(t)}
+      <h2>Steps</h2>${t.steps.map((s) => stepHTML(s, taskOpen)).join("")
+        || `<p class="dim">No plan yet.</p>`}
+      <h2>Artifacts</h2>${t.artifacts.map(artifactHTML).join("")}
+      ${runSummaryHTML(t)}`;
+
+    for (const d of $("thread").querySelectorAll("details[data-key]")) {
+      if (wasOpen.has(d.dataset.key)) d.open = true;
+    }
+    wire("data-cancel", (id) => api("/tasks/" + id + "/cancel", { method: "POST" }));
+    wire("data-back-to", async (id) => {
+      openTask = null; openStanding = id; lastStandingView = "";
+    });
+    // A flag never changes what it is about. It is the owner's opinion,
+    // written beside the record, so a run that went wrong can be found again.
+    wire("data-flag-step", (id) => flag("/steps/" + id + "/flag"));
+    wire("data-flag-artifact", (id) => flag("/artifacts/" + id + "/flag"));
+    // Last, so a refusal survives the render that follows the press it came
+    // from — and every poll after it.
+    paintError();
+  }
+
+  function flag(path) {
+    const reason = prompt("What is wrong with it?");
+    if (!reason || !reason.trim()) return Promise.resolve();
+    return api(path, { method: "POST", body: JSON.stringify({ reason }) });
+  }
+
+  // What a control the owner pressed answered with, when it answered with a
+  // refusal.
+  //
+  // The two-second poll rewrites the whole thread while a request is in
+  // flight, so a refusal written into a node looked up before the request would
+  // land in a node that was already thrown away.
+  //
+  // A refusal is therefore state, not a write: it is kept here, against the
+  // control it belongs to, and painted into whatever the current render put on
+  // the screen. A re-render cannot lose it, and the next thing the owner
+  // presses clears it.
+  let actionError = null;
+
+  const errorSlot = (slot) => `<div class="error" data-error-slot="${esc(slot)}"></div>`;
+
+  function paintError() {
+    for (const el of document.querySelectorAll("[data-error-slot]")) {
+      el.textContent = actionError && actionError.slot === el.dataset.errorSlot
+        ? actionError.message : "";
+    }
+  }
+
+  function showError(slot, message) {
+    actionError = message ? { slot, message } : null;
+    paintError();
+  }
+
+  // wire attaches one action to every control carrying an attribute. slotFor
+  // says where that control's refusal is shown; without one it is shown at
+  // the top of the thread.
+  function wire(attribute, run, slotFor) {
+    for (const el of document.querySelectorAll("[" + attribute + "]")) {
+      el.addEventListener("click", async () => {
+        const id = el.getAttribute(attribute);
+        const slot = slotFor ? slotFor(id) : "thread";
+        showError(slot, "");
+        try { await run(id); await refresh(); }
+        catch (err) { showError(slot, err.message); }
+      });
+    }
+  }
+
+  // A push to the owner's phone links to `#task=<id>`: the message is about
+  // one task, and tapping it should open that one rather than the list.
+  function taskFromHash() {
+    const match = /^#task=([A-Za-z0-9_-]+)$/.exec(location.hash || "");
+    return match ? match[1] : null;
+  }
+
+  function standingFromHash() {
+    const match = /^#standing=([A-Za-z0-9_-]+)$/.exec(location.hash || "");
+    return match ? match[1] : null;
+  }
+
+  window.addEventListener("hashchange", () => {
+    const task = taskFromHash();
+    if (task && task !== openTask) {
+      openTask = task; openStanding = null; lastThread = ""; refresh();
+    }
+    const document_ = standingFromHash();
+    if (document_ && document_ !== openStanding) { openStandingDocument(document_); }
+  });
+
+  async function start() {
+    const asked = taskFromHash();
+    if (asked) { openTask = asked; lastThread = ""; }
+    const document_ = standingFromHash();
+    if (document_) { openStanding = document_; lastStandingView = ""; }
+    try {
+      await loadSources();
+      await loadOwner();
+      await loadMemories();
+      api("/status").then((st) => {
+        // The owner's own page: the address every message this agent sends
+        // them ends with. It asks for a one-time code and then signs that
+        // browser in for thirty days. It is here so that whoever is at this
+        // page can open the one their phone gets, and it comes from `/status`
+        // rather than the markup because the public address moves.
+        if (st.owner && st.owner.url) $("owner-link").href = st.owner.url;
+        // A provider that cannot run a worker step plans and then fails
+        // every one of them, so the header says so before anything is asked.
+        const hint = st.provider === "mock"
+          ? " — run `errata-agent login`"
+          : (st.tools === false ? " — no native tools: every step will fail" : "");
+        $("status").textContent =
+          `· ${st.label}${hint} · ${st.orchestrator} / ${st.worker}`;
+      }).catch(() => {});
+      $("home-link").href = withToken("/home");
+      showAuth(false);
+      await refresh();
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => refresh().catch(() => {}), 2000);
+    } catch (err) {
+      showAuth(true);
+      $("token").value = "";
+    }
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>

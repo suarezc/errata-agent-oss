@@ -1,0 +1,27 @@
+[
+  {
+    "name": "pick-one-asked",
+    "goal": "find me three places near Union Square for a quiet dinner on Thursday and pick one",
+    "now": "2026-09-09T14:26:00Z",
+    "answer": [
+      {
+        "when": "union square",
+        "text": "New York, the one in Manhattan"
+      }
+    ],
+    "record": {
+      "checks": [
+        {
+          "name": "asks which Union Square",
+          "asked": [
+            "union square"
+          ]
+        },
+        {
+          "name": "picks one, once it is told",
+          "says": "pick"
+        }
+      ]
+    }
+  }
+]

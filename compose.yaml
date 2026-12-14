@@ -1,0 +1,39 @@
+# One agent in a container.
+#
+# Copy .env.example to .env and fill it in before `docker compose up`.
+#
+# Everything that is yours is in the volume and in .env: the record, the
+# vault, the browser profile and the token. None of it is in the image.
+#
+# The port is on loopback on purpose. A port on 0.0.0.0 is an agent that
+# anybody on the network can reach. Put a tunnel in front of it instead
+# (docs/TUNNEL.md).
+services:
+  agent:
+    image: errata-agent:latest
+    build:
+      context: .
+      args:
+        COMMIT: ${COMMIT:-dev}
+    container_name: errata-agent
+    restart: unless-stopped
+    env_file: [.env]
+    ports: ["127.0.0.1:3839:3839"]
+    volumes:
+      - agent-data:/data
+    # The browser needs more than the default 64 MB of shared memory. A tab
+    # that runs out of it dies mid-page.
+    shm_size: "1gb"
+    init: true
+    # The memory writer's shell runs under bwrap, which makes a user namespace
+    # and mounts its own /proc. Docker's seccomp filter, its AppArmor profile
+    # and its masked /proc paths each refuse one of those. Without these three
+    # lines the server runs and the daily memory write-up does not. The
+    # container still runs as an ordinary user with no added capabilities.
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+      - systempaths=unconfined
+
+volumes:
+  agent-data:

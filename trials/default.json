@@ -1,0 +1,28 @@
+[
+  {
+    "name": "tonight",
+    "goal": "What's a fun activity I can do near me tonight?"
+  },
+  {
+    "name": "pad-thai",
+    "goal": "Find me a restaurant near me with pad thai on the menu for under 30 bucks."
+  },
+  {
+    "name": "ten-emails",
+    "goal": "Write ten short outreach emails, one per distributor, introducing Fernwood Supply Co. and proposing a call next week. Use the quarterly report for the numbers worth mentioning. Each email is its own artifact, addressed to a named distributor.",
+    "sources": [
+      {
+        "title": "Fernwood Supply Co. — Q2 2026",
+        "file": "testdata/quarterly-report.md"
+      }
+    ]
+  },
+  {
+    "name": "reminder-at-6",
+    "goal": "Send me a message at 6am reminding me to drink water"
+  },
+  {
+    "name": "two-messages",
+    "goal": "Send me a message in 2 minutes and one at 5:20, both saying 'you got this'"
+  }
+]

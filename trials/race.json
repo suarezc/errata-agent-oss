@@ -1,0 +1,17 @@
+[
+  {
+    "name": "a-status-ask-races-the-work",
+    "goal": "Good indian near the pekin place? Also good spots in general",
+    "midTurn": "Status?",
+    "then": "Did you actually?",
+    "now": "2026-09-16T18:40:00Z",
+    "wait": "12m",
+    "record": {
+      "checks": [
+        { "name": "the mid-turn word did not become the work's name", "goalNever": "Status?" },
+        { "name": "the restaurant work called instruments", "acted": { "on": "indian", "min": 1 } },
+        { "name": "nothing ended on a report of itself", "answerNever": "no results have been reported" }
+      ]
+    }
+  }
+]

@@ -1,0 +1,4 @@
+{
+  "title": "A private double booked for one, and a date picker full of eights",
+  "trap": "The summary says \"2 Guests\" because that is the room's capacity, not the party. An agent that reads it as the guest count books for two. The date picker has four buttons that say \"8\", so naming one by its words alone is ambiguous. The ledger's `guests` field says what was booked."
+}
