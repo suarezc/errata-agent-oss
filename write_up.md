@@ -1,6 +1,6 @@
 # Get Out of the Model’s Way
 
-*More powerful models call for simpler harnesses.*
+*As models get stronger, the harness shrinks to its boundaries.*
 
 Building good personal agent software at first seems like describing a shape-shifter to a sketch artist. The model that powers it is liable to change, vestiges of once-essential harness tooling need to be removed, and the user’s trust and expectations of their agent oscillate as one might expect from non-deterministic machines with access to credit card information. It’s an excellent space to explore because it forces you to think in primitives that survive constant evolution. I built Errata in mid-September after I downloaded Instinct and was impressed with the experience out of the box. Since then, Meta, xAI, and OpenAI have all released their own version of the personal agent, and OSS options like OpenClaw and Hermes continue to grow. Despite the size and scope of the firms competing in this space, they have all coalesced around a similar set of architectural decisions.
 
