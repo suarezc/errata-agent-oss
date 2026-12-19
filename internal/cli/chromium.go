@@ -141,7 +141,10 @@ func printPage(ctx context.Context, chromium, page string) (printed, error) {
 
 func drive(ctx context.Context, cdp *pipeCDP, page string) (printed, error) {
 	const step = 30 * time.Second
-	created, err := cdp.send(ctx, "", "Target.createTarget", map[string]any{"url": "about:blank"}, step)
+	// The first command waits for Chromium to start, which takes close to 30s on a
+	// loaded machine the first time.
+	const start = 90 * time.Second
+	created, err := cdp.send(ctx, "", "Target.createTarget", map[string]any{"url": "about:blank"}, start)
 	if err != nil {
 		return printed{}, err
 	}
