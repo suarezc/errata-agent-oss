@@ -42,4 +42,4 @@ Every decision in an agentic system must answer the same questions:
 2. How do I avoid handicapping increasingly powerful models?
 3. How do I present a seamless agentic experience to the user?
 
-We’re not just interested in the answers; we’re interested in how quickly improvements in models and increases in user familiarity change the answers themselves. The architect of today’s systems has to peer into a future that is more chaotic than any era of technology before it. I expect many of Errata’s current harness decisions will need to change. Good primitives and reusable evaluations will keep velocity high in a market racing toward autonomy and agentic commerce.
+We’re not just interested in the answers; we’re interested in how quickly improvements in models and increases in user familiarity change the answers themselves. It’s hard to describe the face of a shape-shifter, but you’ll be able to recognize its shadow if you know what to look for.
